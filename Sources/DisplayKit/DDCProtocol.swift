@@ -8,6 +8,7 @@ public enum VCP: UInt8 {
     case brightness = 0x10
     case contrast = 0x12
     case volume = 0x62
+    case inputSource = 0x60
 }
 
 public enum DDCProtocol {

@@ -79,6 +79,29 @@ final class HardwareCatalogTests: XCTestCase {
     }
 }
 
+final class HardwareInputTests: XCTestCase {
+    /// Yalnızca okur: girişi değiştirmek Dell'i bu Mac'ten koparabilir, bu yüzden yazma burada denenmez.
+    func testDellReportsItsCurrentInputWithoutWriting() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        let dell = try XCTUnwrap(DisplayCatalog.discover().first { !$0.isBuiltIn })
+        print("HW input: \(dell.inputSource.map { String(format: "0x%02X", $0) } ?? "nil") -> \(dell.inputSource.map(InputSource.title(forCode:)) ?? "okunamadı")")
+        XCTAssertEqual(dell.status, .ok)
+    }
+
+    /// Yazma yolu, zaten aktif olan girişin kendisiyle denenir: ekranda hiçbir şey değişmemeli.
+    func testWritingTheActiveInputBackIsHarmless() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        let dell = try XCTUnwrap(DisplayCatalog.discover().first { !$0.isBuiltIn })
+        let active = try XCTUnwrap(dell.inputSource)
+        dell.setInputSource(active)
+        Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertEqual(dell.status, .ok)
+        XCTAssertEqual(dell.inputSource, active)
+        dell.refresh()
+        XCTAssertEqual(dell.inputSource, active, "ekran hâlâ aynı girişi bildiriyor")
+    }
+}
+
 final class HardwareControllerTests: XCTestCase {
     func testDellControllerWritesAndRestores() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")

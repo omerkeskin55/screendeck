@@ -2,7 +2,7 @@ import Foundation
 import CoreGraphics
 
 /// Harici ekran: parlaklık, kontrast ve ses DDC/CI ile.
-public final class DDCBackend: DisplayBackend {
+public final class DDCBackend: DisplayBackend, InputSourceBackend {
     private let device: DDCDevice
     public let supported: Set<Control>
 
@@ -19,6 +19,10 @@ public final class DDCBackend: DisplayBackend {
         case .softDim: throw DDCError.unsupported
         }
     }
+
+    /// Kod alt baytta; bazı ekranlar (ör. Dell) üst baytta aynı kodu tekrarlar (0x1B1B).
+    public func readInput() throws -> Int { try device.get(.inputSource).current & 0xFF }
+    public func writeInput(_ value: Int) throws { try device.set(.inputSource, value) }
 
     public func read(_ c: Control) throws -> ControlValue { try device.get(try vcp(c)) }
     public func write(_ c: Control, _ value: Int) throws { try device.set(try vcp(c), value) }

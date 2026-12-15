@@ -30,6 +30,9 @@ public final class DisplayController {
     private var _values: [Control: ControlValue] = [:]
     private var pending: [Control: Int] = [:]
     private var dropped: Set<Control> = []      // ekranın "desteklenmiyor" dediği kontroller
+    private var _input: Int?
+    private var inputFlushScheduled = false
+    private var pendingInput: Int?
     private var flushScheduled = false
 
     private static let writeSpacingMs = 100
@@ -51,6 +54,9 @@ public final class DisplayController {
     }
     public var status: DisplayStatus { locked { _status } }
     public var values: [Control: ControlValue] { locked { _values } }
+    /// Ekranın şu anki giriş kaynağı kodu; ekran desteklemiyorsa ya da okunamadıysa `nil`.
+    public var inputSource: Int? { locked { _input } }
+    private var inputBackend: InputSourceBackend? { backends.lazy.compactMap { $0 as? InputSourceBackend }.first }
 
     private func backend(for c: Control) -> DisplayBackend? { backends.first { $0.supported.contains(c) } }
     private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
@@ -71,6 +77,46 @@ public final class DisplayController {
                 if c != .softDim { markUnresponsive() }
             }
         }
+        refreshInput()
+        onChange?()
+    }
+
+    private func refreshInput() {
+        guard let b = inputBackend, status == .ok else { return }
+        do {
+            let code = try b.readInput()
+            locked { _input = code }
+        } catch DDCError.unsupported {
+            locked { _input = nil }
+        } catch {
+            // Geçici okuma hatası: önceki değer kalır.
+        }
+    }
+
+    /// Ekranın giriş kaynağını değiştirir. Okuyarak doğrulanmaz: ekran yeni girişte sinyal bulamazsa bu Mac'ten kopabilir.
+    public func setInputSource(_ code: Int) {
+        let accepted: Bool = locked {
+            guard _status == .ok, _input != nil, inputBackend != nil else { return false }
+            _input = code
+            pendingInput = code
+            if !inputFlushScheduled {
+                inputFlushScheduled = true
+                scheduler.after(milliseconds: Self.writeSpacingMs) { [weak self] in self?.flushInput() }
+            }
+            return true
+        }
+        if accepted { onChange?() }
+    }
+
+    private func flushInput() {
+        let code: Int? = locked { inputFlushScheduled = false; defer { pendingInput = nil }; return pendingInput }
+        guard let code, let b = inputBackend else { return }
+        for _ in 1...Self.writeAttempts {
+            do { try b.writeInput(code); onChange?(); return }
+            catch DDCError.unsupported { locked { _input = nil }; onChange?(); return }
+            catch { continue }
+        }
+        markUnresponsive()
         onChange?()
     }
 

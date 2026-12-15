@@ -4,6 +4,8 @@ import DisplayKit
 struct MenuView: View {
     @ObservedObject var model: AppModel
     @State private var newPresetName = ""
+    @State private var schedulePreset = ""
+    @State private var scheduleTime = Calendar.current.date(bySettingHour: 21, minute: 0, second: 0, of: Date()) ?? Date()
 
 
     var body: some View {
@@ -60,7 +62,40 @@ struct MenuView: View {
                 }.disabled(newPresetName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             Text("Mevcut değerleri ön ayar olarak kaydet").font(.caption).foregroundStyle(.secondary)
+            if !model.presets.isEmpty { scheduleSection }
         }
+    }
+
+    private var scheduleSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Zamanlı ön ayar").font(.subheadline).padding(.top, 4)
+            ForEach(model.schedules, id: \.self) { s in
+                HStack {
+                    Text(String(format: "%02d:%02d → %@", s.hour, s.minute, s.presetName)).font(.caption).monospacedDigit()
+                    Spacer()
+                    Button { model.removeSchedule(s) } label: { Image(systemName: "trash") }
+                        .buttonStyle(.borderless)
+                        .help("Sil")
+                }
+            }
+            HStack {
+                Picker("", selection: Binding(get: { currentSchedulePreset }, set: { schedulePreset = $0 })) {
+                    ForEach(model.presets, id: \.name) { Text($0.name).tag($0.name) }
+                }.labelsHidden()
+                DatePicker("", selection: $scheduleTime, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.field).labelsHidden()
+                Button("Ekle") {
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: scheduleTime)
+                    model.addSchedule(presetName: currentSchedulePreset, hour: c.hour ?? 0, minute: c.minute ?? 0)
+                }
+            }
+            Text("Her gün bu saatte uygulanır. Uyku sırasında kaçan saat uyanınca uygulanır.")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
+    private var currentSchedulePreset: String {
+        model.presets.contains { $0.name == schedulePreset } ? schedulePreset : (model.presets.first?.name ?? "")
     }
 }
 
@@ -81,10 +116,28 @@ private struct DisplaySection: View {
             ForEach(rows, id: \.self) { control in
                 row(control)
             }
+            if let input = display.inputSource, display.status == .ok {
+                inputPicker(current: input)
+            }
             if display.isBuiltIn && model.visibility.trueTone {
                 Toggle("True Tone", isOn: Binding(get: { model.trueToneOn ?? false },
                                                   set: { model.setTrueTone($0) }))
             }
+        }
+    }
+
+    private func inputPicker(current: Int) -> some View {
+        let codes = InputSource.allCases.map(\.rawValue) + (InputSource(rawValue: current) == nil ? [current] : [])
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text("Giriş").font(.caption)
+                Spacer()
+                Picker("", selection: Binding(get: { current }, set: { model.setInputSource($0, on: display) })) {
+                    ForEach(codes, id: \.self) { Text(InputSource.title(forCode: $0)).tag($0) }
+                }.labelsHidden().fixedSize()
+            }
+            Text("Sinyal olmayan girişi seçersen ekran bu Mac'ten kopar; ekranın kendi düğmesiyle geri dön.")
+                .font(.caption2).foregroundStyle(.secondary)
         }
     }
 

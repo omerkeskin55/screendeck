@@ -17,6 +17,19 @@ public final class SettingsStore {
         var presets: [Preset] = []
         var launchAtLogin = false
         var keysEnabled = true
+        var schedules: [PresetSchedule] = []
+
+        init() {}
+
+        /// Eski dosyalarda sonradan eklenen alanlar olmayabilir; eksik alan dosyayı bozuk saydırmamalı.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            values = try c.decodeIfPresent([String: [String: Int]].self, forKey: .values) ?? [:]
+            presets = try c.decodeIfPresent([Preset].self, forKey: .presets) ?? []
+            launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
+            keysEnabled = try c.decodeIfPresent(Bool.self, forKey: .keysEnabled) ?? true
+            schedules = try c.decodeIfPresent([PresetSchedule].self, forKey: .schedules) ?? []
+        }
     }
 
     private let file: URL
@@ -78,7 +91,25 @@ public final class SettingsStore {
     }
 
     public func deletePreset(named name: String) {
-        locked { state.presets.removeAll { $0.name == name }; save() }
+        locked {
+            state.presets.removeAll { $0.name == name }
+            state.schedules.removeAll { $0.presetName == name }
+            save()
+        }
+    }
+
+    public var schedules: [PresetSchedule] { locked { state.schedules } }
+
+    public func addSchedule(_ s: PresetSchedule) {
+        locked {
+            guard !state.schedules.contains(s) else { return }
+            state.schedules.append(s)
+            save()
+        }
+    }
+
+    public func removeSchedule(_ s: PresetSchedule) {
+        locked { state.schedules.removeAll { $0 == s }; save() }
     }
 
     public var launchAtLogin: Bool {

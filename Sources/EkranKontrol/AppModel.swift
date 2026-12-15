@@ -5,6 +5,7 @@ import DisplayKit
 final class AppModel: ObservableObject {
     @Published private(set) var displays: [DisplayController] = []
     @Published private(set) var presets: [Preset] = []
+    @Published private(set) var schedules: [PresetSchedule] = []
     /// Denetleyiciler değer değiştirince artar; görünümü yeniler.
     @Published private(set) var revision = 0
     @Published var accessibilityGranted = false
@@ -28,11 +29,15 @@ final class AppModel: ObservableObject {
     private let osd = OSDWindow()
     var mutedVolumes: [String: Int] = [:]
     var pollTimer: Timer?
+    private var scheduleTimer: Timer?
+    private var lastScheduleCheck = Date()
+    private lazy var scrollMonitor = MenuBarScrollMonitor { [weak self] screen, steps in self?.scrollBrightness(on: screen, steps: steps) }
     lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }
 
     init(store: SettingsStore = SettingsStore(directory: SettingsStore.defaultDirectory())) {
         self.store = store
         presets = store.presets
+        schedules = store.schedules
         keysEnabled = store.keysEnabled
         launchAtLogin = SMAppService.mainApp.status == .enabled
         coordinator = RestoreCoordinator(store: store, scheduler: restoreScheduler) { [weak self] in
@@ -48,6 +53,8 @@ final class AppModel: ObservableObject {
         refreshAppearance()
         rediscover(restore: true)
         startKeyHandling()
+        scrollMonitor.start()
+        startScheduleTimer()
     }
 
     private func currentSnapshot() -> [DisplayController] {
@@ -83,12 +90,7 @@ final class AppModel: ObservableObject {
 
     private func showOnScreen(_ control: Control, _ d: DisplayController) {
         guard let v = d.values[control], v.max > 0 else { return }
-        let screen = NSScreen.screens.first { s in
-            guard let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
-            let id = n.uint32Value
-            return DisplayIdentity(vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
-                                   serial: CGDisplaySerialNumber(id)) == d.identity
-        } ?? NSScreen.main
+        let screen = NSScreen.screens.first { controller(for: $0) === d } ?? NSScreen.main
         guard let screen else { return }
         let symbol: String
         switch control {
@@ -99,6 +101,23 @@ final class AppModel: ObservableObject {
         }
         osd.show(symbol: symbol, value: Double(v.current) / Double(v.max), on: screen)
     }
+
+    func controller(for screen: NSScreen) -> DisplayController? {
+        guard let n = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
+        let id = n.uint32Value
+        let identity = DisplayIdentity(vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
+                                       serial: CGDisplaySerialNumber(id))
+        return displays.first { $0.identity == identity }
+    }
+
+    /// Menü çubuğu simgesi üzerinde kaydırma: o menü çubuğunun ekranının parlaklığını ayarlar.
+    private func scrollBrightness(on screen: NSScreen, steps: Int) {
+        guard let d = controller(for: screen), d.status == .ok, d.supported.contains(.brightness),
+              let v = d.values[.brightness] else { return }
+        userSet(.brightness, v.current + steps * stepSize(max: v.max), on: d)
+    }
+
+    func setInputSource(_ code: Int, on d: DisplayController) { d.setInputSource(code) }
 
     func setLaunchAtLogin(_ on: Bool) {
         do {
@@ -173,5 +192,37 @@ final class AppModel: ObservableObject {
     func deletePreset(named name: String) {
         store.deletePreset(named: name)
         presets = store.presets
+        schedules = store.schedules
+    }
+
+    // MARK: zamanlı ön ayarlar
+
+    func addSchedule(presetName: String, hour: Int, minute: Int) {
+        guard presets.contains(where: { $0.name == presetName }) else { return }
+        store.addSchedule(PresetSchedule(presetName: presetName, hour: hour, minute: minute))
+        schedules = store.schedules
+    }
+
+    func removeSchedule(_ s: PresetSchedule) {
+        store.removeSchedule(s)
+        schedules = store.schedules
+    }
+
+    /// 20 sn'de bir bakar; uykuda kaçan saatler de uyanınca yakalanır. Açılışta uygulanmaz:
+    /// o sırada kayıtlı son değerler zaten geri yazılır.
+    private func startScheduleTimer() {
+        lastScheduleCheck = Date()
+        scheduleTimer?.invalidate()
+        let timer = Timer(timeInterval: 20, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let now = Date()
+            defer { self.lastScheduleCheck = now }
+            guard let due = latestDueSchedule(self.store.schedules, after: self.lastScheduleCheck, upTo: now),
+                  let preset = self.presets.first(where: { $0.name == due.presetName }) else { return }
+            self.apply(preset)
+        }
+        timer.tolerance = 5
+        RunLoop.main.add(timer, forMode: .common)
+        scheduleTimer = timer
     }
 }
