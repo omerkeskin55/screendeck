@@ -23,13 +23,21 @@ public struct AppearanceVisibility: Equatable {
 /// True Tone ayrıca yalnızca dahili ekran varken gösterilir.
 public func appearanceVisibility(trueTone: AppearanceControl?, nightShift: AppearanceControl?,
                                  hasBuiltInDisplay: Bool) -> AppearanceVisibility {
-    AppearanceVisibility(trueTone: hasBuiltInDisplay && trueTone?.isSupported == true,
-                         nightShift: nightShift?.isSupported == true)
+    // Durumu okunamayan anahtar gizlenir: bilinmeyen durumu "kapalı" diye göstermek yanlış olur.
+    AppearanceVisibility(trueTone: hasBuiltInDisplay && trueTone?.isSupported == true && trueTone?.isEnabled() != nil,
+                         nightShift: nightShift?.isSupported == true && nightShift?.isEnabled() != nil)
 }
 
-/// `CBBlueLightClient` durum yapısında ikinci bayt "etkin" bayrağıdır. Kısa yapıda `nil`.
+/// `CBBlueLightClient` durum yapısında ilk üç bayt BOOL bayraklarıdır ({active, enabled, sunSchedulePermitted});
+/// ikincisi "etkin"dir. Yapı kısaysa ya da bu baytlar 0/1 değilse (düzen değişmiş) `nil` döner.
 public func decodeNightShiftEnabled(_ status: [UInt8]) -> Bool? {
-    status.count >= 2 ? status[1] != 0 : nil
+    guard status.count >= 2, status.prefix(3).allSatisfy({ $0 <= 1 }) else { return nil }
+    return status[1] != 0
+}
+
+/// Doğrulanmış çalışma zamanı tip kodlamaları (arm64, bu macOS). Farklıysa Night Shift gizlenir.
+public func nightShiftEncodingsAreKnown(status: String?, setEnabled: String?) -> Bool {
+    status == "B24@0:8^{?=BBBi{?={?=ii}{?=ii}}QB}16" && setEnabled == "B20@0:8B16"
 }
 
 /// `CoreBrightness` özel çatısı çalışma anında yüklenir; yoksa istemciler `nil` olur.
@@ -79,23 +87,30 @@ public final class NightShiftControl: AppearanceControl {
         return CoreBrightness.bool(c, "supported") == true && isEnabled() != nil
     }
 
+    /// Yöntemler yalnızca tip kodlamaları bilinen düzenle eşleşirse döner (yanlış IMP dönüşümüne karşı).
+    private func knownMethods() -> (target: NSObject, status: Method, set: Method)? {
+        guard let c = client,
+              let status = class_getInstanceMethod(type(of: c), NSSelectorFromString("getBlueLightStatus:")),
+              let set = class_getInstanceMethod(type(of: c), NSSelectorFromString("setEnabled:")),
+              nightShiftEncodingsAreKnown(status: method_getTypeEncoding(status).map { String(cString: $0) },
+                                          setEnabled: method_getTypeEncoding(set).map { String(cString: $0) })
+        else { return nil }
+        return (c, status, set)
+    }
+
     public func isEnabled() -> Bool? {
-        guard let c = client else { return nil }
-        let sel = NSSelectorFromString("getBlueLightStatus:")
-        guard let method = class_getInstanceMethod(type(of: c), sel) else { return nil }
-        let fn = unsafeBitCast(method_getImplementation(method), to: StatusFn.self)
-        var buffer = [UInt8](repeating: 0, count: 64)
-        guard buffer.withUnsafeMutableBytes({ fn(c, sel, $0.baseAddress!) }) else { return nil }
+        guard let m = knownMethods() else { return nil }
+        let fn = unsafeBitCast(method_getImplementation(m.status), to: StatusFn.self)
+        var buffer = [UInt8](repeating: 0, count: 256)
+        guard buffer.withUnsafeMutableBytes({ fn(m.target, NSSelectorFromString("getBlueLightStatus:"), $0.baseAddress!) }) else { return nil }
         return decodeNightShiftEnabled(buffer)
     }
 
     @discardableResult
     public func setEnabled(_ on: Bool) -> Bool {
-        guard let c = client else { return false }
-        let sel = NSSelectorFromString("setEnabled:")
-        guard let method = class_getInstanceMethod(type(of: c), sel) else { return false }
-        let fn = unsafeBitCast(method_getImplementation(method), to: SetFn.self)
-        guard fn(c, sel, on) else { return false }
+        guard let m = knownMethods() else { return false }
+        let fn = unsafeBitCast(method_getImplementation(m.set), to: SetFn.self)
+        guard fn(m.target, NSSelectorFromString("setEnabled:"), on) else { return false }
         return isEnabled() == on
     }
 }

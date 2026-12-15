@@ -35,4 +35,23 @@ final class AppearanceControlTests: XCTestCase {
         XCTAssertNil(decodeNightShiftEnabled([1]))
         XCTAssertNil(decodeNightShiftEnabled([]))
     }
+
+    func testUnreadableStateHidesTheSwitch() {                 // Important 2 (bilinmeyen durum 'kapalı' gösterilmez)
+        let unreadable = FakeAppearance(supported: true, enabled: nil)
+        XCTAssertEqual(appearanceVisibility(trueTone: unreadable, nightShift: unreadable, hasBuiltInDisplay: true),
+                       AppearanceVisibility(trueTone: false, nightShift: false))
+    }
+
+    func testDecodeRejectsNonBooleanFlagBytes() {              // Important 1 (beklenmedik yapı)
+        XCTAssertNil(decodeNightShiftEnabled([0, 7, 0]))
+        XCTAssertNil(decodeNightShiftEnabled([5, 1, 0]))
+        XCTAssertEqual(decodeNightShiftEnabled([0, 1, 1, 0xFF]), true, "mode gibi sonraki alanlar serbest")
+    }
+
+    func testOnlyKnownNightShiftEncodingsAreAccepted() {       // Important 1
+        XCTAssertTrue(nightShiftEncodingsAreKnown(status: "B24@0:8^{?=BBBi{?={?=ii}{?=ii}}QB}16", setEnabled: "B20@0:8B16"))
+        XCTAssertFalse(nightShiftEncodingsAreKnown(status: "B24@0:8^{?=BBBBi}16", setEnabled: "B20@0:8B16"))
+        XCTAssertFalse(nightShiftEncodingsAreKnown(status: nil, setEnabled: "B20@0:8B16"))
+        XCTAssertFalse(nightShiftEncodingsAreKnown(status: "B24@0:8^{?=BBBi{?={?=ii}{?=ii}}QB}16", setEnabled: "c20@0:8c16"))
+    }
 }
