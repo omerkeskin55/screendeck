@@ -25,7 +25,7 @@ extension AppModel {
         guard store.keysEnabled else { return false }
         let audioName = AudioOutput.defaultDeviceName()
         let audioDisplay = displays.first { $0.name == audioName && $0.supported.contains(.volume) }
-        switch routeKey(key, cursorDisplay: ref(displayUnderCursor()), audioOutputDisplay: ref(audioDisplay)) {
+        switch routeKey(key, cursorDisplay: ref(activeDisplay()), audioOutputDisplay: ref(audioDisplay)) {
         case .passThrough:
             return false
         case .adjust(let displayKey, let control, let direction):
@@ -48,13 +48,39 @@ extension AppModel {
         d.map { DisplayRef(key: $0.identity.key, isBuiltIn: $0.isBuiltIn, supported: $0.supported) }
     }
 
-    private func displayUnderCursor() -> DisplayController? {
-        let location = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(location, $0.frame, false) }),
-              let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
-        let id = number.uint32Value
-        let key = DisplayIdentity(vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
-                                  serial: CGDisplaySerialNumber(id)).key
+    /// Klavye tuşlarının ayarlayacağı ekran: odaklı pencerenin ekranı, yoksa imlecin ekranı.
+    private func activeDisplay() -> DisplayController? {
+        let key = activeDisplayKey(windowFrame: frontmostWindowFrame(), cursor: CGEvent(source: nil)?.location,
+                                   displays: displayFrames())
         return displays.first { $0.identity.key == key }
+    }
+
+    /// Çevrimiçi ekranların küresel koordinatlardaki çerçeveleri, denetleyici anahtarlarıyla.
+    private func displayFrames() -> [DisplayFrame] {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        CGGetOnlineDisplayList(16, &ids, &count)
+        return ids.prefix(Int(count)).map { id in
+            DisplayFrame(key: DisplayIdentity(vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
+                                              serial: CGDisplaySerialNumber(id)).key,
+                         frame: CGDisplayBounds(id))
+        }
+    }
+
+    /// Öndeki uygulamanın en üstteki normal penceresinin çerçevesi (pencere listesi önden arkaya sıralıdır).
+    /// Çerçeve için Ekran Kaydı izni gerekmez.
+    private func frontmostWindowFrame() -> CGRect? {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return nil }
+        for w in list {
+            guard (w[kCGWindowOwnerPID as String] as? pid_t) == pid,
+                  (w[kCGWindowLayer as String] as? Int) == 0,
+                  let dict = w[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: dict as CFDictionary),
+                  rect.width >= 50, rect.height >= 50 else { continue }
+            return rect
+        }
+        return nil
     }
 }
