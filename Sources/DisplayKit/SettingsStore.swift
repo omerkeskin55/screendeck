@@ -18,6 +18,10 @@ public final class SettingsStore {
         var launchAtLogin = false
         var keysEnabled = true
         var schedules: [PresetSchedule] = []
+        var syncEnabled = false
+        var syncOffset = 0
+        var eyeReminder = false
+        var idleDim = false
 
         init() {}
 
@@ -29,6 +33,10 @@ public final class SettingsStore {
             launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
             keysEnabled = try c.decodeIfPresent(Bool.self, forKey: .keysEnabled) ?? true
             schedules = try c.decodeIfPresent([PresetSchedule].self, forKey: .schedules) ?? []
+            syncEnabled = try c.decodeIfPresent(Bool.self, forKey: .syncEnabled) ?? false
+            syncOffset = try c.decodeIfPresent(Int.self, forKey: .syncOffset) ?? 0
+            eyeReminder = try c.decodeIfPresent(Bool.self, forKey: .eyeReminder) ?? false
+            idleDim = try c.decodeIfPresent(Bool.self, forKey: .idleDim) ?? false
         }
     }
 
@@ -120,5 +128,25 @@ public final class SettingsStore {
     public var keysEnabled: Bool {
         get { locked { state.keysEnabled } }
         set { locked { state.keysEnabled = newValue; save() } }
+    }
+
+    public var syncEnabled: Bool {
+        get { locked { state.syncEnabled } }
+        set { locked { state.syncEnabled = newValue; save() } }
+    }
+
+    public var syncOffset: Int {
+        get { locked { state.syncOffset } }
+        set { locked { state.syncOffset = newValue; save() } }
+    }
+
+    public var eyeReminder: Bool {
+        get { locked { state.eyeReminder } }
+        set { locked { state.eyeReminder = newValue; save() } }
+    }
+
+    public var idleDim: Bool {
+        get { locked { state.idleDim } }
+        set { locked { state.idleDim = newValue; save() } }
     }
 }

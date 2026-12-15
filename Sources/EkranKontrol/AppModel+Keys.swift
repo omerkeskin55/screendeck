@@ -3,17 +3,26 @@ import ApplicationServices
 import DisplayKit
 
 extension AppModel {
-    /// Menü çubuğunda gösterilen izin durumu için yoklama; izin verilince tuş yakalama başlar.
+    /// İzin durumu değişince macOS bir bildirim gönderir; bu yüzden sürekli yoklamaya gerek yok.
+    /// Bildirim kaçarsa diye seyrek bir yoklama yedek olarak kalır.
     func startKeyHandling() {
-        accessibilityGranted = AXIsProcessTrusted()
-        if accessibilityGranted { keyTap.install() }
-        pollTimer?.invalidate()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            let trusted = AXIsProcessTrusted()
-            if trusted != self.accessibilityGranted { self.accessibilityGranted = trusted }
-            if trusted { self.keyTap.install() } else if self.keyTap.isInstalled { self.keyTap.remove() }
+        evaluateAccessibility()
+        DistributedNotificationCenter.default().addObserver(
+            forName: NSNotification.Name("com.apple.accessibility.api"), object: nil, queue: .main) { [weak self] _ in
+            // İzin kaydı bildirimden kısa süre sonra güncellenir.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.evaluateAccessibility() }
         }
+        pollTimer?.invalidate()
+        let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in self?.evaluateAccessibility() }
+        timer.tolerance = 20
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
+    }
+
+    private func evaluateAccessibility() {
+        let trusted = AXIsProcessTrusted()
+        if trusted != accessibilityGranted { accessibilityGranted = trusted }
+        if trusted { keyTap.install() } else if keyTap.isInstalled { keyTap.remove() }
     }
 
     func requestAccessibility() {

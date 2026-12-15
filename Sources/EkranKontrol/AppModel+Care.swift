@@ -1,0 +1,141 @@
+import AppKit
+import DisplayKit
+
+/// Dahili ekrana senkron, göz sağlığı ve "beni kurtar".
+extension AppModel {
+    func startCare() {
+        syncEnabled = store.syncEnabled
+        syncOffset = store.syncOffset
+        eyeReminderOn = store.eyeReminder
+        idleDimOn = store.idleDim
+        eyeCare = EyeCare(start: Date(), remind: eyeReminderOn, dimWhenIdle: idleDimOn)
+        rescueHotKey = RescueHotKey { [weak self] in self?.rescue() }
+        updateCareTimer()
+    }
+
+    /// Saniyelik zamanlayıcı yalnızca bir özellik açıkken (ya da kısık ekran geri yüklenecekken) çalışır.
+    private func updateCareTimer() {
+        let needed = syncEnabled || eyeReminderOn || idleDimOn || !idleSaved.isEmpty
+        if needed, careTimer == nil {
+            careTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.careTick() }
+        } else if !needed {
+            careTimer?.invalidate()
+            careTimer = nil
+        }
+    }
+
+    private func careTick() {
+        if syncEnabled, idleSaved.isEmpty { syncOnce() }
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+        switch eyeCare.tick(now: Date(), idle: idle) {
+        case .remind: showBreakReminder()
+        case .dim: dimForIdle()
+        case .undim: undimFromIdle()
+        case nil: break
+        }
+        updateCareTimer()
+    }
+
+    // MARK: senkron
+
+    func builtInBrightnessPercent() -> Int? {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        CGGetOnlineDisplayList(16, &ids, &count)
+        guard let id = ids.prefix(Int(count)).first(where: { CGDisplayIsBuiltin($0) != 0 }) else { return nil }
+        return (try? BuiltInBackend(displayID: id).read(.brightness))?.current
+    }
+
+    private func syncOnce() {
+        guard let source = builtInBrightnessPercent(), shouldApplySync(lastSource: lastSyncSource, source: source) else { return }
+        lastSyncSource = source
+        for d in displays where !d.isBuiltIn && d.status == .ok && d.supported.contains(.brightness) {
+            guard let v = d.values[.brightness] else { continue }
+            d.set(.brightness, syncedBrightness(source: source, offset: syncOffset, max: v.max))
+        }
+    }
+
+    func setSync(_ on: Bool) {
+        syncEnabled = on
+        store.syncEnabled = on
+        lastSyncSource = nil
+        if on, let source = builtInBrightnessPercent(),
+           let d = displays.first(where: { !$0.isBuiltIn && $0.supported.contains(.brightness) }),
+           let v = d.values[.brightness] {
+            // Açılırken Dell sıçramasın: mevcut farkı başlangıç kabul et.
+            setOffset(learnedOffset(displayValue: v.current, displayMax: v.max, source: source))
+        }
+        updateCareTimer()
+    }
+
+    private func setOffset(_ offset: Int) {
+        syncOffset = offset
+        store.syncOffset = offset
+    }
+
+    /// Senkron açıkken kullanıcı Dell'i elle ayarlarsa fark öğrenilir (otomatik yazmalar bu yoldan geçmez).
+    func noteManualBrightness(_ d: DisplayController) {
+        guard syncEnabled, !d.isBuiltIn, let v = d.values[.brightness], let source = builtInBrightnessPercent() else { return }
+        setOffset(learnedOffset(displayValue: v.current, displayMax: v.max, source: source))
+    }
+
+    // MARK: göz sağlığı
+
+    func setEyeReminder(_ on: Bool) {
+        eyeReminderOn = on
+        store.eyeReminder = on
+        eyeCare.remind = on
+        updateCareTimer()
+    }
+
+    func setIdleDim(_ on: Bool) {
+        idleDimOn = on
+        store.idleDim = on
+        eyeCare.dimWhenIdle = on
+        updateCareTimer()   // kısıkken kapatılırsa sonraki tick geri yükler
+    }
+
+    private func showBreakReminder() {
+        guard let screen = NSScreen.main else { return }
+        osd.showText(symbol: "eye", text: "20 saniye uzağa bak", on: screen, seconds: 20)
+    }
+
+    /// Boştayken yalnızca harici ekranlar kısılır; dahili ekranı sistem kendisi kısar.
+    private func dimForIdle() {
+        for d in displays where !d.isBuiltIn && d.status == .ok && d.supported.contains(.brightness) {
+            guard let v = d.values[.brightness], idleSaved[d.identity.key] == nil else { continue }
+            idleSaved[d.identity.key] = v.current
+            d.set(.brightness, Int((Double(v.current) * 0.3).rounded()))
+        }
+    }
+
+    private func undimFromIdle() {
+        for (key, value) in idleSaved {
+            displays.first { $0.identity.key == key }?.set(.brightness, value)
+        }
+        idleSaved = [:]
+    }
+
+    // MARK: beni kurtar
+
+    /// Her ekranı okunur bir duruma döndürür, senkronu kapatır ve kayıtlı değerleri de düzeltir
+    /// (yoksa uyanınca eski karanlık değer geri yazılır).
+    func rescue() {
+        if syncEnabled { setSync(false) }
+        idleSaved = [:]
+        work.async { [weak self] in
+            guard let self else { return }
+            for d in self.displays where d.status == .unresponsive { d.retry() }
+            DispatchQueue.main.async {
+                for d in self.displays {
+                    let maxes = d.values.mapValues(\.max)
+                    for (control, value) in rescueTargets(supported: d.supported, maxes: maxes) {
+                        self.userSet(control, value, on: d, showOSD: false)
+                    }
+                }
+                SoftwareDimBackend.restoreAll()
+                if let screen = NSScreen.main { self.osd.show(symbol: "lifepreserver", value: 0.7, on: screen) }
+            }
+        }
+    }
+}

@@ -18,7 +18,7 @@ final class AppModel: ObservableObject {
     private let nightShift: AppearanceControl = NightShiftControl()
 
     let store: SettingsStore
-    private let work = DispatchQueue(label: "EkranKontrol.work")
+    let work = DispatchQueue(label: "EkranKontrol.work")
     private let restoreScheduler = DispatchScheduler(label: "EkranKontrol.restore")
     private let snapshotLock = NSLock()
     private var snapshot: [DisplayController] = []
@@ -26,10 +26,20 @@ final class AppModel: ObservableObject {
     private var events: SystemEvents?
     private var dirty: [String: [Control: Int]] = [:]
     private var saveItem: DispatchWorkItem?
-    private let osd = OSDWindow()
+    let osd = OSDWindow()
     var mutedVolumes: [String: Int] = [:]
     var pollTimer: Timer?
     private var scheduleTimer: Timer?
+    // Bakım ve otomasyon (AppModel+Care.swift)
+    var syncEnabled = false
+    var syncOffset = 0
+    var eyeReminderOn = false
+    var idleDimOn = false
+    var careTimer: Timer?
+    var eyeCare = EyeCare(start: Date(), remind: false, dimWhenIdle: false)
+    var lastSyncSource: Int?
+    var idleSaved: [String: Int] = [:]
+    var rescueHotKey: RescueHotKey?
     private var lastScheduleCheck = Date()
     lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }
 
@@ -52,7 +62,8 @@ final class AppModel: ObservableObject {
         refreshAppearance()
         rediscover(restore: true)
         startKeyHandling()
-        startScheduleTimer()
+        updateScheduleTimer()
+        startCare()
     }
 
     private func currentSnapshot() -> [DisplayController] {
@@ -77,6 +88,7 @@ final class AppModel: ObservableObject {
 
     func userSet(_ control: Control, _ value: Int, on d: DisplayController, showOSD: Bool = true) {
         d.set(control, value)
+        if control == .brightness { noteManualBrightness(d) }
         if showOSD { showOnScreen(control, d) }
         let key = d.identity.key
         dirty[key, default: store.values(for: key) ?? [:]][control] = d.values[control]?.current ?? value
@@ -184,6 +196,7 @@ final class AppModel: ObservableObject {
         store.deletePreset(named: name)
         presets = store.presets
         schedules = store.schedules
+        updateScheduleTimer()
     }
 
     // MARK: zamanlı ön ayarlar
@@ -192,19 +205,26 @@ final class AppModel: ObservableObject {
         guard presets.contains(where: { $0.name == presetName }) else { return }
         store.addSchedule(PresetSchedule(presetName: presetName, hour: hour, minute: minute))
         schedules = store.schedules
+        updateScheduleTimer()
     }
 
     func removeSchedule(_ s: PresetSchedule) {
         store.removeSchedule(s)
         schedules = store.schedules
+        updateScheduleTimer()
     }
 
-    /// 20 sn'de bir bakar; uykuda kaçan saatler de uyanınca yakalanır. Açılışta uygulanmaz:
-    /// o sırada kayıtlı son değerler zaten geri yazılır.
-    private func startScheduleTimer() {
+    /// Zamanlayıcı yalnızca zamanlı ön ayar varken çalışır. 30 sn'de bir bakar; uykuda kaçan saatler
+    /// uyanınca yakalanır. Açılışta uygulanmaz: o sırada kayıtlı son değerler zaten geri yazılır.
+    private func updateScheduleTimer() {
+        guard !schedules.isEmpty else {
+            scheduleTimer?.invalidate()
+            scheduleTimer = nil
+            return
+        }
+        guard scheduleTimer == nil else { return }
         lastScheduleCheck = Date()
-        scheduleTimer?.invalidate()
-        let timer = Timer(timeInterval: 20, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
             guard let self else { return }
             let now = Date()
             defer { self.lastScheduleCheck = now }
@@ -212,7 +232,7 @@ final class AppModel: ObservableObject {
                   let preset = self.presets.first(where: { $0.name == due.presetName }) else { return }
             self.apply(preset)
         }
-        timer.tolerance = 5
+        timer.tolerance = 10
         RunLoop.main.add(timer, forMode: .common)
         scheduleTimer = timer
     }

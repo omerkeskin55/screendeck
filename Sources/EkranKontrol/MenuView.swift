@@ -30,6 +30,8 @@ struct MenuView: View {
             Divider()
             presetsSection
             Divider()
+            careSection
+            Divider()
             Toggle("Girişte aç", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
             Toggle("Klavye tuşlarını kullan", isOn: Binding(get: { model.keysEnabled }, set: { model.setKeysEnabled($0) }))
             Button("Çık") { NSApplication.shared.terminate(nil) }
@@ -39,6 +41,24 @@ struct MenuView: View {
         .onAppear { model.refreshAppearance() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             model.refreshAppearance()
+        }
+    }
+
+    private var careSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Otomasyon ve bakım").font(.headline)
+            Toggle("Harici ekranı MacBook'a senkronla", isOn: Binding(get: { model.syncEnabled }, set: { model.setSync($0) }))
+            if model.syncEnabled {
+                Text("Fark: \(model.syncOffset >= 0 ? "+" : "")\(model.syncOffset) puan. macOS'ta Otomatik parlaklık açıksa ışığı da izler; Dell'i elle ayarlayınca fark öğrenilir.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            Toggle("20-20-20 göz molası hatırlat", isOn: Binding(get: { model.eyeReminderOn }, set: { model.setEyeReminder($0) }))
+            Toggle("Boştayken harici ekranı kıs (5 dk)", isOn: Binding(get: { model.idleDimOn }, set: { model.setIdleDim($0) }))
+            HStack {
+                Button("Beni kurtar") { model.rescue() }
+                Text("⌃⌥⌘0").font(.caption).foregroundStyle(.secondary)
+            }
+            Text("Ekranlar çok karardıysa parlaklığı %70'e getirir, kısmayı sıfırlar.").font(.caption2).foregroundStyle(.secondary)
         }
     }
 
