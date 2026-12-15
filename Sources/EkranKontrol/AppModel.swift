@@ -45,6 +45,7 @@ final class AppModel: ObservableObject {
     @Published var dragZonesOn = true
     @Published var zoneLayout: ZoneLayout = .twoColumns
     var windowKeyIDs: [UInt32] = []
+    @Published var shortcutConflicts: [String] = []
     let dragZones = DragZones()
     private var lastScheduleCheck = Date()
     lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }

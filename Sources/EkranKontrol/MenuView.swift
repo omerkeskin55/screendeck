@@ -51,8 +51,23 @@ struct MenuView: View {
             Text("Pencere düzeni").font(.headline)
             Toggle("Kısayollarla yerleştir (⌃⌥)", isOn: Binding(get: { model.windowKeysOn }, set: { model.setWindowKeys($0) }))
             if model.windowKeysOn {
-                Text("←→↑↓ yarım · U I J K çeyrek · D F G üçte bir · E T üçte iki · Return tam ekran · C ortala · ⌃⌥⌘←→ diğer ekran")
-                    .font(.caption2).foregroundStyle(.secondary)
+                DisclosureGroup("Kısayollar") {
+                    VStack(spacing: 3) {
+                        ForEach(WindowShortcut.all) { shortcut in
+                            HStack {
+                                Text(shortcut.title).font(.caption)
+                                Spacer()
+                                Text(shortcut.label).font(.caption.monospaced())
+                                    .foregroundStyle(model.shortcutConflicts.contains(shortcut.label) ? Color.orange : Color.secondary)
+                            }
+                        }
+                    }
+                    .padding(.top, 4)
+                }
+                if !model.shortcutConflicts.isEmpty {
+                    Text("Çakışan kısayol (başka bir uygulama almış): \(model.shortcutConflicts.joined(separator: " "))")
+                        .font(.caption2).foregroundStyle(.orange)
+                }
             }
             Toggle("⌘ + sürükleyince bölgeleri göster", isOn: Binding(get: { model.dragZonesOn }, set: { model.setDragZones($0) }))
             if model.dragZonesOn {

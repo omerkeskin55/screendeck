@@ -39,24 +39,20 @@ extension AppModel {
     private func applyWindowKeys() {
         hotKeys.unregister(windowKeyIDs)
         windowKeyIDs = []
+        shortcutConflicts = []
         guard windowKeysOn else { return }
-        let ctrlOpt = controlKey | optionKey
-        let table: [(Int, Snap)] = [
-            (kVK_LeftArrow, .leftHalf), (kVK_RightArrow, .rightHalf), (kVK_UpArrow, .topHalf), (kVK_DownArrow, .bottomHalf),
-            (kVK_ANSI_U, .topLeft), (kVK_ANSI_I, .topRight), (kVK_ANSI_J, .bottomLeft), (kVK_ANSI_K, .bottomRight),
-            (kVK_ANSI_D, .leftThird), (kVK_ANSI_F, .centerThird), (kVK_ANSI_G, .rightThird),
-            (kVK_ANSI_E, .leftTwoThirds), (kVK_ANSI_T, .rightTwoThirds),
-            (kVK_Return, .maximize), (kVK_ANSI_C, .center),
-        ]
-        for (code, snap) in table {
-            if let id = hotKeys.register(keyCode: code, modifiers: ctrlOpt, action: { [weak self] in self?.snap(snap) }) {
-                windowKeyIDs.append(id)
+        for shortcut in WindowShortcut.all {
+            let run: () -> Void = { [weak self] in
+                switch shortcut.action {
+                case .snap(let s): self?.snap(s)
+                case .display(let forward): self?.moveToDisplay(forward: forward)
+                }
             }
-        }
-        for (code, forward) in [(kVK_RightArrow, true), (kVK_LeftArrow, false)] {
-            if let id = hotKeys.register(keyCode: code, modifiers: ctrlOpt | cmdKey,
-                                         action: { [weak self] in self?.moveToDisplay(forward: forward) }) {
+            if let id = hotKeys.register(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers, action: run) {
                 windowKeyIDs.append(id)
+            } else {
+                // Başka bir uygulama (ya da macOS) bu kısayolu önceden almış.
+                shortcutConflicts.append(shortcut.label)
             }
         }
     }
