@@ -41,3 +41,28 @@ final class HardwareSmokeTests: XCTestCase {
 private func XCTAssertEqual(_ a: Int, _ b: Int, accuracy: Int, file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertLessThanOrEqual(abs(a - b), accuracy, "\(a) vs \(b)", file: file, line: line)
 }
+
+final class HardwareDimTests: XCTestCase {
+    func testSoftDimChangesGammaTableAndRestores() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        var ids = [CGDirectDisplayID](repeating: 0, count: 8)
+        var n: UInt32 = 0
+        CGGetOnlineDisplayList(8, &ids, &n)
+        let id = try XCTUnwrap(ids.prefix(Int(n)).first { CGDisplayIsBuiltin($0) == 0 }, "harici ekran yok")
+        func lastRed() -> Float {
+            var r = [CGGammaValue](repeating: 0, count: 256), g = r, b = r
+            var count: UInt32 = 0
+            CGGetDisplayTransferByTable(id, 256, &r, &g, &b, &count)
+            return r[Int(count) - 1]
+        }
+        let backend = SoftwareDimBackend(displayID: id)
+        try backend.write(.softDim, 40)
+        XCTAssertEqual(lastRed(), 0.6, accuracy: 0.02)
+        XCTAssertEqual(try backend.read(.softDim), ControlValue(current: 40, max: 80))
+        SoftwareDimBackend.restoreAll()
+        XCTAssertEqual(lastRed(), 1.0, accuracy: 0.02)
+        try backend.write(.softDim, 0)
+        XCTAssertEqual(lastRed(), 1.0, accuracy: 0.02)
+        SoftwareDimBackend.restoreAll()
+    }
+}

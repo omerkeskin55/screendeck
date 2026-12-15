@@ -52,3 +52,34 @@ public final class BuiltInBackend: DisplayBackend {
         if rc != 0 { throw DDCError.transport(rc) }
     }
 }
+
+/// Ekstra kısma 0 (kapalı) – 80 (en koyu) arasındadır; 80 ekranı %20 ışığa indirir.
+public func gammaScale(forDim dim: Int) -> Float {
+    1 - Float(min(max(dim, 0), 80)) / 100
+}
+
+/// Donanım parlaklığının altına yazılımla (gama tablosuyla) inmek için.
+public final class SoftwareDimBackend: DisplayBackend {
+    private let displayID: CGDirectDisplayID
+    private var current = 0
+    public init(displayID: CGDirectDisplayID) { self.displayID = displayID }
+
+    public var supported: Set<Control> { [.softDim] }
+
+    public func read(_ c: Control) throws -> ControlValue {
+        guard c == .softDim else { throw DDCError.unsupported }
+        return ControlValue(current: current, max: 80)
+    }
+
+    public func write(_ c: Control, _ value: Int) throws {
+        guard c == .softDim else { throw DDCError.unsupported }
+        let dim = min(max(value, 0), 80)
+        let s = gammaScale(forDim: dim)
+        let rc = CGSetDisplayTransferByFormula(displayID, 0, s, 1, 0, s, 1, 0, s, 1)
+        guard rc == .success else { throw DDCError.transport(rc.rawValue) }
+        current = dim
+    }
+
+    /// Tüm ekranların gamasını sistem ayarlarına döndürür (çıkışta çağrılır).
+    public static func restoreAll() { CGDisplayRestoreColorSyncSettings() }
+}
