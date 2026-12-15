@@ -1,13 +1,13 @@
 #!/bin/bash
-# EkranKontrol.app paketini üretir ve ad-hoc imzalar.
+# ScreenDeck.app paketini üretir ve ad-hoc imzalar.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build -c release >/dev/null
-BIN="$(swift build -c release --show-bin-path)/EkranKontrol"
-APP="build/EkranKontrol.app"
+BIN="$(swift build -c release --show-bin-path)/ScreenDeck"
+APP="build/ScreenDeck.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-cp "$BIN" "$APP/Contents/MacOS/EkranKontrol"
+cp "$BIN" "$APP/Contents/MacOS/ScreenDeck"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # Kararlı bir imza kimliği Erişilebilirlik iznini derlemeler arasında korur.
 # SIGN_IDENTITY verilmezse anahtar zincirindeki ilk geçerli "Apple Development" kimliği kullanılır;
@@ -16,6 +16,6 @@ IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n '
 if [ -n "$IDENTITY" ]; then
     codesign --force --sign "$IDENTITY" "$APP"
 else
-    codesign --force --sign - -r='designated => identifier "com.local.EkranKontrol"' "$APP"
+    codesign --force --sign - -r='designated => identifier "com.local.ScreenDeck"' "$APP"
 fi
 echo "Hazır: $APP"

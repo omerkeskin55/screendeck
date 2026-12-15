@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "EkranKontrol",
+    name: "ScreenDeck",
     platforms: [.macOS("14.0")],
     products: [
         .library(name: "DisplayKit", targets: ["DisplayKit"]),
-        .executable(name: "EkranKontrol", targets: ["EkranKontrol"]),
+        .executable(name: "ScreenDeck", targets: ["ScreenDeck"]),
     ],
     targets: [
         .target(name: "DisplayKit"),
-        .executableTarget(name: "EkranKontrol", dependencies: ["DisplayKit"]),
+        .executableTarget(name: "ScreenDeck", dependencies: ["DisplayKit"]),
         .testTarget(name: "DisplayKitTests", dependencies: ["DisplayKit"]),
     ],
     swiftLanguageModes: [.v5]
