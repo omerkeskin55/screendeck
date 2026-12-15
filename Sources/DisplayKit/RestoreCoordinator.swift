@@ -28,7 +28,7 @@ public final class RestoreCoordinator {
         scheduler.after(milliseconds: Self.delayMs) { [weak self] in
             guard let self else { return }
             for c in self.controllers() {
-                if c.status == .unresponsive { c.retry() }
+                if c.status == .unresponsive { c.retry() } else { c.refresh() }   // uyku/takma sonrası gerçek değerler
                 self.restoreValues(of: c)
             }
         }
@@ -39,7 +39,10 @@ public final class RestoreCoordinator {
         for control in Control.allCases {
             // Dahili parlaklığı sistem kendisi geri yükler; eski kayıtlı değer onu ezmemeli.
             if c.isBuiltIn && control == .brightness { continue }
-            if let value = stored[control], c.supported.contains(control) { c.set(control, value) }
+            guard let value = stored[control], c.supported.contains(control) else { continue }
+            // Ekranda zaten bu değer varsa yazmak gereksizdir; bazı monitörler her DDC yazmasında kendi göstergesini açar.
+            if c.values[control]?.current == value { continue }
+            c.set(control, value)
         }
     }
 }

@@ -59,7 +59,8 @@ extension AppModel {
         lastSyncChange = Date()
         for d in displays where !d.isBuiltIn && d.status == .ok && d.supported.contains(.brightness) {
             guard let v = d.values[.brightness] else { continue }
-            d.set(.brightness, syncedBrightness(source: source, offset: syncOffset, max: v.max))
+            let target = syncedBrightness(source: source, offset: syncOffset, max: v.max)
+            if target != v.current { d.set(.brightness, target) }   // aynı değeri yazmak monitör göstergesini açabilir
         }
     }
 

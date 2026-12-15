@@ -94,4 +94,25 @@ final class RestoreCoordinatorTests: XCTestCase {
         scheduler.advance(by: 5000)
         XCTAssertEqual(backend.attempts.map { $0.control }, [.softDim], "sistem dahili parlaklığı kendi geri yükler")
     }
+
+    func testRestoreSkipsValuesTheDisplayAlreadyHas() {
+        // Aynı değeri yeniden yazmak gereksiz; bazı monitörler her DDC yazmasında kendi göstergesini açar.
+        let (c, b) = makeController(serial: 3)
+        store.saveValues([.brightness: 50, .contrast: 50, .volume: 10], for: c.identity.key)   // FakeBackend varsayılanı
+        let coordinator = RestoreCoordinator(store: store, scheduler: scheduler, controllers: { [c] })
+        coordinator.displaysChanged()
+        scheduler.advance(by: 5000)
+        XCTAssertTrue(b.attempts.isEmpty)
+    }
+
+    func testRestoreRereadsTheDisplayFirstSoAResetMonitorIsStillFixed() {
+        let (c, b) = makeController(serial: 3)
+        store.saveValues([.brightness: 50, .volume: 10], for: c.identity.key)
+        b.values[.volume] = 0            // monitör kapanıp açılınca ses sıfırlandı; denetleyicinin önbelleği eski
+        let coordinator = RestoreCoordinator(store: store, scheduler: scheduler, controllers: { [c] })
+        coordinator.didWake()
+        scheduler.advance(by: 5000)
+        XCTAssertEqual(b.attempts.map { $0.control }, [.volume])
+        XCTAssertEqual(b.values[.volume], 10)
+    }
 }
