@@ -13,6 +13,10 @@ struct MenuView: View {
             ForEach(model.displays, id: \.identity) { display in
                 DisplaySection(model: model, display: display)
             }
+            if !model.accessibilityGranted {
+                Button("Tuşlar için Erişilebilirlik izni ver") { model.requestAccessibility() }
+                Text("İzin olmadan klavye tuşları çalışmaz, sürgüler çalışır.").font(.caption2).foregroundStyle(.secondary)
+            }
             Divider()
             presetsSection
             Divider()

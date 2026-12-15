@@ -6,6 +6,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var presets: [Preset] = []
     /// Denetleyiciler değer değiştirince artar; görünümü yeniler.
     @Published private(set) var revision = 0
+    @Published var accessibilityGranted = false
 
     let store: SettingsStore
     private let work = DispatchQueue(label: "EkranKontrol.work")
@@ -16,6 +17,9 @@ final class AppModel: ObservableObject {
     private var events: SystemEvents?
     private var dirty: [String: [Control: Int]] = [:]
     private var saveItem: DispatchWorkItem?
+    var mutedVolumes: [String: Int] = [:]
+    var pollTimer: Timer?
+    lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }
 
     init(store: SettingsStore = SettingsStore(directory: SettingsStore.defaultDirectory())) {
         self.store = store
@@ -31,6 +35,7 @@ final class AppModel: ObservableObject {
             SoftwareDimBackend.restoreAll()
         }
         rediscover(restore: true)
+        startKeyHandling()
     }
 
     private func currentSnapshot() -> [DisplayController] {
