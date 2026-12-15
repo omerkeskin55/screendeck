@@ -10,6 +10,11 @@ final class AppModel: ObservableObject {
     @Published var accessibilityGranted = false
     @Published private(set) var launchAtLogin = false
     @Published private(set) var keysEnabled = true
+    @Published private(set) var visibility = AppearanceVisibility(trueTone: false, nightShift: false)
+    @Published private(set) var trueToneOn: Bool?
+    @Published private(set) var nightShiftOn: Bool?
+    private let trueTone: AppearanceControl = TrueToneControl()
+    private let nightShift: AppearanceControl = NightShiftControl()
 
     let store: SettingsStore
     private let work = DispatchQueue(label: "EkranKontrol.work")
@@ -40,6 +45,7 @@ final class AppModel: ObservableObject {
             self?.flushSaves()
             SoftwareDimBackend.restoreAll()
         }
+        refreshAppearance()
         rediscover(restore: true)
         startKeyHandling()
     }
@@ -57,7 +63,7 @@ final class AppModel: ObservableObject {
                 c.onChange = { [weak self] in DispatchQueue.main.async { self?.revision += 1 } }
             }
             self.snapshotLock.lock(); self.snapshot = found; self.snapshotLock.unlock()
-            DispatchQueue.main.async { self.displays = found }
+            DispatchQueue.main.async { self.displays = found; self.refreshAppearance() }
             if restore { self.coordinator.displaysChanged() }
         }
     }
@@ -119,6 +125,26 @@ final class AppModel: ObservableObject {
     /// bu yüzden "Tekrar dene" ekranları baştan keşfeder ve kayıtlı değerleri yazar.
     func retry(_ d: DisplayController) {
         rediscover(restore: true)
+    }
+
+    // MARK: True Tone / Night Shift
+
+    /// Durumu macOS tutar; menü açılırken ve her değişiklikten sonra gerçek durum yeniden okunur.
+    func refreshAppearance() {
+        visibility = appearanceVisibility(trueTone: trueTone, nightShift: nightShift,
+                                          hasBuiltInDisplay: displays.contains { $0.isBuiltIn })
+        trueToneOn = visibility.trueTone ? trueTone.isEnabled() : nil
+        nightShiftOn = visibility.nightShift ? nightShift.isEnabled() : nil
+    }
+
+    func setTrueTone(_ on: Bool) {
+        trueTone.setEnabled(on)
+        refreshAppearance()    // yazma başarısız olsa bile anahtar gerçek duruma döner
+    }
+
+    func setNightShift(_ on: Bool) {
+        nightShift.setEnabled(on)
+        refreshAppearance()
     }
 
     // MARK: ön ayarlar

@@ -17,6 +17,14 @@ struct MenuView: View {
                 Button("Tuşlar için Erişilebilirlik izni ver") { model.requestAccessibility() }
                 Text("İzin olmadan klavye tuşları çalışmaz, sürgüler çalışır.").font(.caption2).foregroundStyle(.secondary)
             }
+            if model.visibility.nightShift {
+                Divider()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Gece görünümü").font(.headline)
+                    Toggle("Night Shift", isOn: Binding(get: { model.nightShiftOn ?? false },
+                                                        set: { model.setNightShift($0) }))
+                }
+            }
             Divider()
             presetsSection
             Divider()
@@ -26,6 +34,10 @@ struct MenuView: View {
         }
         .padding(14)
         .frame(width: 300)
+        .onAppear { model.refreshAppearance() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            model.refreshAppearance()
+        }
     }
 
     private var presetsSection: some View {
@@ -68,6 +80,10 @@ private struct DisplaySection: View {
             }
             ForEach(rows, id: \.self) { control in
                 row(control)
+            }
+            if display.isBuiltIn && model.visibility.trueTone {
+                Toggle("True Tone", isOn: Binding(get: { model.trueToneOn ?? false },
+                                                  set: { model.setTrueTone($0) }))
             }
         }
     }
