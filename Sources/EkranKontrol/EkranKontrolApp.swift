@@ -3,9 +3,12 @@ import DisplayKit
 
 @main
 struct EkranKontrolApp: App {
+    @StateObject private var model = AppModel()
+
     var body: some Scene {
         MenuBarExtra("EkranKontrol", systemImage: "display") {
-            Button("Çık") { NSApplication.shared.terminate(nil) }
+            MenuView(model: model)
         }
+        .menuBarExtraStyle(.window)
     }
 }

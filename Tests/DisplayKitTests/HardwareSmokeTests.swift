@@ -78,3 +78,28 @@ final class HardwareCatalogTests: XCTestCase {
         XCTAssertEqual(external.status, .ok)
     }
 }
+
+final class HardwareControllerTests: XCTestCase {
+    func testDellControllerWritesAndRestores() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        let dell = try XCTUnwrap(DisplayCatalog.discover().first { !$0.isBuiltIn })
+        let before = (b: try XCTUnwrap(dell.values[.brightness]).current, v: try XCTUnwrap(dell.values[.volume]).current)
+        dell.set(.brightness, before.b - 10)
+        dell.set(.volume, before.v + 2)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(dell.status, .ok)
+        XCTAssertEqual(dell.values[.brightness]?.current, before.b - 10)
+        XCTAssertEqual(dell.values[.volume]?.current, before.v + 2)
+        print("HW controller after change: brightness=\(dell.values[.brightness]!.current) volume=\(dell.values[.volume]!.current)")
+        dell.set(.brightness, before.b)
+        dell.set(.volume, before.v)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(dell.values[.brightness]?.current, before.b)
+        XCTAssertEqual(dell.values[.volume]?.current, before.v)
+        // Ekrandan taze okuma: yazılan değerler gerçekten donanımda.
+        dell.refresh()
+        XCTAssertEqual(dell.values[.brightness]?.current, before.b)
+        XCTAssertEqual(dell.values[.volume]?.current, before.v)
+        print("HW controller restored: brightness=\(before.b) volume=\(before.v)")
+    }
+}
