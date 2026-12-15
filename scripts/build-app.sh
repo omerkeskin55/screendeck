@@ -9,5 +9,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$BIN" "$APP/Contents/MacOS/EkranKontrol"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+# Ad-hoc imza her derlemede değişen bir cdhash'e bağlanırsa macOS Erişilebilirlik iznini unutur.
+# Tanımlayıcı gereksinimi paket kimliğine sabitlemek izni derlemeler arasında korur.
+codesign --force --sign - -r='designated => identifier "com.local.EkranKontrol"' "$APP"
 echo "Hazır: $APP"
