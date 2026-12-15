@@ -115,11 +115,10 @@ final class AppModel: ObservableObject {
         for (key, values) in pending { store.saveValues(values, for: key) }
     }
 
+    /// Uyku ya da bağlantı yeniden kurulumundan sonra eski DDC tutamacı ölmüş olabilir;
+    /// bu yüzden "Tekrar dene" ekranları baştan keşfeder ve kayıtlı değerleri yazar.
     func retry(_ d: DisplayController) {
-        work.async { [weak self] in
-            self?.coordinator.retry(d)
-            DispatchQueue.main.async { self?.revision += 1 }
-        }
+        rediscover(restore: true)
     }
 
     // MARK: ön ayarlar

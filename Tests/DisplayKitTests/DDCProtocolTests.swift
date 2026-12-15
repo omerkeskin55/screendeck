@@ -32,4 +32,11 @@ final class DDCProtocolTests: XCTestCase {
             }
         }
     }
+
+    func testParseRejectsZeroMaxAsMalformed() {                 // Important 7
+        let reply: [UInt8] = [0x6E, 0x88, 0x02, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x32, 0x00]
+        XCTAssertThrowsError(try DDCProtocol.parseGetReply(reply, expecting: 0x10)) {
+            XCTAssertEqual($0 as? DDCError, .malformed)
+        }
+    }
 }

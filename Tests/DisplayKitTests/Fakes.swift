@@ -31,6 +31,9 @@ final class FakeBackend: DisplayBackend {
     var failing = false
     var readbackOffset = 0
     var ignoreWrites = false
+    var failWriteCount = 0
+    var unsupportedControls: Set<Control> = []
+    var onWrite: (() -> Void)?
     private let clock: () -> Int
 
     init(supported: Set<Control> = [.brightness, .contrast, .volume],
@@ -45,12 +48,16 @@ final class FakeBackend: DisplayBackend {
 
     func read(_ c: Control) throws -> ControlValue {
         if failing { throw DDCError.unresponsive }
+        if unsupportedControls.contains(c) { throw DDCError.unsupported }
         return ControlValue(current: (values[c] ?? 0) + readbackOffset, max: maxes[c] ?? 100)
     }
 
     func write(_ c: Control, _ value: Int) throws {
         attempts.append((c, value, clock()))
         if failing { throw DDCError.transport(-1) }
+        if failWriteCount > 0 { failWriteCount -= 1; throw DDCError.transport(-1) }
+        if unsupportedControls.contains(c) { throw DDCError.unsupported }
         if !ignoreWrites { values[c] = value }
+        onWrite?()
     }
 }

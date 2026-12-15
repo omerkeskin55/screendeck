@@ -80,4 +80,18 @@ final class RestoreCoordinatorTests: XCTestCase {
         scheduler.advance(by: 5000)
         XCTAssertEqual(b.attempts.map { $0.control }, [.brightness])
     }
+
+    func testBuiltInBrightnessIsNotRestored() {                 // Important 3
+        let s = scheduler!
+        let backend = FakeBackend(supported: [.brightness, .softDim], values: [.brightness: 70, .softDim: 0],
+                                  maxes: [.softDim: 80], clock: { s.now })
+        let c = DisplayController(identity: DisplayIdentity(vendor: 9, model: 9, serial: 9), name: "Built-in",
+                                  isBuiltIn: true, backends: [backend], scheduler: scheduler)
+        c.refresh()
+        store.saveValues([.brightness: 10, .softDim: 20], for: c.identity.key)
+        let coordinator = RestoreCoordinator(store: store, scheduler: scheduler, controllers: { [c] })
+        coordinator.didWake()
+        scheduler.advance(by: 5000)
+        XCTAssertEqual(backend.attempts.map { $0.control }, [.softDim], "sistem dahili parlaklığı kendi geri yükler")
+    }
 }

@@ -37,6 +37,8 @@ public final class RestoreCoordinator {
     private func restoreValues(of c: DisplayController) {
         guard let stored = store.values(for: c.identity.key) else { return }
         for control in Control.allCases {
+            // Dahili parlaklığı sistem kendisi geri yükler; eski kayıtlı değer onu ezmemeli.
+            if c.isBuiltIn && control == .brightness { continue }
             if let value = stored[control], c.supported.contains(control) { c.set(control, value) }
         }
     }

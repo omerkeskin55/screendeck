@@ -32,7 +32,9 @@ public enum DDCProtocol {
         guard reply.count >= 10, reply[2] == 0x02 else { throw DDCError.malformed }
         if reply[3] == 0x01 { throw DDCError.unsupported }
         guard reply[3] == 0x00, reply[4] == code else { throw DDCError.malformed }
-        return ControlValue(current: Int(reply[8]) << 8 | Int(reply[9]),
-                            max: Int(reply[6]) << 8 | Int(reply[7]))
+        let max = Int(reply[6]) << 8 | Int(reply[7])
+        // max == 0 bozuk bir okumadır; kabul edilirse sonraki tüm yazmalar 0'a kısılır.
+        guard max > 0 else { throw DDCError.malformed }
+        return ControlValue(current: Int(reply[8]) << 8 | Int(reply[9]), max: max)
     }
 }

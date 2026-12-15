@@ -16,6 +16,7 @@ public final class DispatchScheduler: Scheduler {
 public enum DisplayStatus: Equatable { case ok, unresponsive }
 
 /// Tek bir ekranın değerlerini tutar; yazmaları birleştirir, aralıklı gönderir ve geri okuyarak doğrular.
+/// `unresponsive` durumu DDC içindir: yazılımla kısma (`.softDim`) gama olduğundan her zaman çalışır.
 public final class DisplayController {
     public let identity: DisplayIdentity
     public let name: String
@@ -28,6 +29,7 @@ public final class DisplayController {
     private var _status: DisplayStatus = .ok
     private var _values: [Control: ControlValue] = [:]
     private var pending: [Control: Int] = [:]
+    private var dropped: Set<Control> = []      // ekranın "desteklenmiyor" dediği kontroller
     private var flushScheduled = false
 
     private static let writeSpacingMs = 100
@@ -43,7 +45,10 @@ public final class DisplayController {
         self.scheduler = scheduler
     }
 
-    public var supported: Set<Control> { backends.reduce(into: []) { $0.formUnion($1.supported) } }
+    public var supported: Set<Control> {
+        let all = backends.reduce(into: Set<Control>()) { $0.formUnion($1.supported) }
+        return locked { all.subtracting(dropped) }
+    }
     public var status: DisplayStatus { locked { _status } }
     public var values: [Control: ControlValue] { locked { _values } }
 
@@ -51,17 +56,19 @@ public final class DisplayController {
     private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
 
     /// Ekranın mevcut değerlerini okur. Engelleyebilir; arka plan kuyruğunda çağrılmalı.
+    /// Bir arka uç hata verirse onun kalan kontrolleri atlanır, diğer arka uçlara (ör. kısma) devam edilir.
     public func refresh() {
+        var failed = Set<ObjectIdentifier>()
         for c in Control.allCases {
-            guard let b = backend(for: c) else { continue }
+            guard !locked({ dropped.contains(c) }), let b = backend(for: c), !failed.contains(ObjectIdentifier(b)) else { continue }
             do {
                 let v = try b.read(c)
                 locked { _values[c] = v }
             } catch DDCError.unsupported {
-                continue
+                drop(c)
             } catch {
-                markUnresponsive()
-                break
+                failed.insert(ObjectIdentifier(b))
+                if c != .softDim { markUnresponsive() }
             }
         }
         onChange?()
@@ -74,7 +81,7 @@ public final class DisplayController {
 
     public func set(_ c: Control, _ value: Int) {
         let accepted: Bool = locked {
-            guard _status == .ok, backend(for: c) != nil else { return false }
+            guard _status == .ok || c == .softDim, !dropped.contains(c), backend(for: c) != nil else { return false }
             pending[c] = value
             if let known = _values[c] {
                 _values[c] = ControlValue(current: min(max(value, 0), known.max), max: known.max)
@@ -90,38 +97,61 @@ public final class DisplayController {
     }
 
     private func markUnresponsive() {
-        locked { _status = .unresponsive; pending.removeAll() }
+        locked {
+            _status = .unresponsive
+            pending = pending.filter { $0.key == .softDim }
+        }
+    }
+
+    private func drop(_ c: Control) {
+        locked { dropped.insert(c); _values[c] = nil; pending[c] = nil }
+    }
+
+    private enum Outcome { case verified, failed, unsupported }
+
+    /// Yazar ve geri okuyarak doğrular; geçici hatalarda en fazla 3 kez dener.
+    private func perform(_ c: Control, requested: Int, on b: DisplayBackend) -> Outcome {
+        var knownMax = locked { _values[c]?.max }
+        for _ in 1...Self.writeAttempts {
+            do {
+                let max = try knownMax ?? b.read(c).max
+                knownMax = max
+                let target = min(Swift.max(requested, 0), max)
+                try b.write(c, target)
+                let readBack = try b.read(c)
+                if abs(readBack.current - target) <= Self.readbackTolerance {
+                    locked {
+                        // Yazma sürerken daha yeni bir değer geldiyse onu ezme; yalnızca max'ı güncelle.
+                        let current = pending[c] != nil ? (_values[c]?.current ?? readBack.current) : readBack.current
+                        _values[c] = ControlValue(current: current, max: readBack.max)
+                    }
+                    return .verified
+                }
+            } catch DDCError.unsupported {
+                return .unsupported
+            } catch {
+                continue
+            }
+        }
+        return .failed
     }
 
     private func flush() {
         let job: (Control, Int)? = locked {
             flushScheduled = false
-            guard _status == .ok,
-                  let c = Control.allCases.first(where: { pending[$0] != nil }),
+            guard let c = Control.allCases.first(where: { pending[$0] != nil && (_status == .ok || $0 == .softDim) }),
                   let v = pending.removeValue(forKey: c) else { return nil }
             return (c, v)
         }
         guard let (c, requested) = job, let b = backend(for: c) else { return }
-        do {
-            let knownMax = locked { _values[c]?.max }
-            let max = try knownMax ?? b.read(c).max
-            let target = min(Swift.max(requested, 0), max)
-            var verified = false
-            for _ in 1...Self.writeAttempts {
-                try b.write(c, target)
-                let readBack = try b.read(c)
-                if abs(readBack.current - target) <= Self.readbackTolerance {
-                    locked { _values[c] = readBack }
-                    verified = true
-                    break
-                }
-            }
-            if !verified { markUnresponsive() }
-        } catch {
-            markUnresponsive()
+        switch perform(c, requested: requested, on: b) {
+        case .verified: break
+        case .unsupported: drop(c)
+        case .failed: if c == .softDim { locked { pending[c] = nil } } else { markUnresponsive() }
         }
         locked {
-            if _status == .ok, !pending.isEmpty, !flushScheduled { flushScheduled = true; scheduleFlush() }
+            let more = pending.keys.contains { _status == .ok || $0 == .softDim }
+            if more, !flushScheduled { flushScheduled = true; scheduleFlush() }
         }
         onChange?()
     }

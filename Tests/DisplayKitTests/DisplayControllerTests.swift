@@ -74,7 +74,7 @@ final class DisplayControllerTests: XCTestCase {
         controller.set(.contrast, 20)
         controller.set(.volume, 30)
         scheduler.advance(by: 1000)
-        XCTAssertEqual(backend.attempts.count, 1)
+        XCTAssertEqual(backend.attempts.count, 3, "başarısız komut 3 kez denenir, sonra kuyruk boşalır")
         XCTAssertEqual(controller.status, .unresponsive)
     }
 
@@ -87,7 +87,7 @@ final class DisplayControllerTests: XCTestCase {
         controller.set(.volume, 5)      // çıkarıldıktan sonra gelen yazma
         scheduler.advance(by: 500)
         XCTAssertEqual(controller.status, .unresponsive)
-        XCTAssertEqual(backend.attempts.count, 1)
+        XCTAssertEqual(backend.attempts.count, 3)
     }
 
     func testRetryRecoversAfterUnresponsive() {
@@ -102,5 +102,73 @@ final class DisplayControllerTests: XCTestCase {
         controller.set(.brightness, 70)
         scheduler.advance(by: 100)
         XCTAssertEqual(backend.values[.brightness], 70)
+    }
+
+    // MARK: inceleme düzeltmeleri
+
+    func testSetDuringInFlightFlushKeepsNewValue() {          // Important 1
+        make()
+        var fired = false
+        backend.onWrite = { [unowned self] in
+            if !fired { fired = true; self.controller.set(.brightness, 77) }
+        }
+        controller.set(.brightness, 30)
+        scheduler.advance(by: 100)
+        XCTAssertEqual(controller.values[.brightness]?.current, 77, "geri okuma daha yeni değeri ezmemeli")
+        scheduler.advance(by: 100)
+        XCTAssertEqual(backend.values[.brightness], 77)
+    }
+
+    func testTransientWriteErrorsAreRetriedThreeTimes() {      // Important 2
+        make()
+        backend.failWriteCount = 2
+        controller.set(.brightness, 60)
+        scheduler.advance(by: 100)
+        XCTAssertEqual(backend.attempts.count, 3)
+        XCTAssertEqual(controller.status, .ok)
+        XCTAssertEqual(backend.values[.brightness], 60)
+    }
+
+    func testUnsupportedControlIsDroppedAfterRefresh() {        // Important 4
+        scheduler = ManualScheduler()
+        backend = FakeBackend()
+        backend.unsupportedControls = [.volume]
+        controller = DisplayController(identity: DisplayIdentity(vendor: 1, model: 2, serial: 3), name: "T",
+                                       isBuiltIn: false, backends: [backend], scheduler: scheduler)
+        controller.refresh()
+        XCTAssertFalse(controller.supported.contains(.volume))
+        controller.set(.volume, 5)
+        controller.set(.brightness, 40)
+        scheduler.advance(by: 500)
+        XCTAssertEqual(backend.attempts.map { $0.control }, [.brightness])
+        XCTAssertEqual(controller.status, .ok)
+    }
+
+    func testUnsupportedDuringFlushDoesNotMarkUnresponsive() {  // Important 4 (refresh çağrılmadan)
+        scheduler = ManualScheduler()
+        backend = FakeBackend()
+        backend.unsupportedControls = [.volume]
+        controller = DisplayController(identity: DisplayIdentity(vendor: 1, model: 2, serial: 3), name: "T",
+                                       isBuiltIn: false, backends: [backend], scheduler: scheduler)
+        controller.set(.volume, 5)
+        scheduler.advance(by: 500)
+        XCTAssertEqual(controller.status, .ok)
+        XCTAssertFalse(controller.supported.contains(.volume))
+    }
+
+    func testSoftDimStaysUsableWhenDDCIsUnresponsive() {        // Important 5
+        scheduler = ManualScheduler()
+        let ddc = FakeBackend(supported: [.brightness, .contrast, .volume])
+        let dim = FakeBackend(supported: [.softDim], values: [.softDim: 0], maxes: [.softDim: 80])
+        controller = DisplayController(identity: DisplayIdentity(vendor: 1, model: 2, serial: 3), name: "T",
+                                       isBuiltIn: false, backends: [ddc, dim], scheduler: scheduler)
+        ddc.failing = true
+        controller.refresh()
+        XCTAssertEqual(controller.status, .unresponsive)
+        XCTAssertNotNil(controller.values[.softDim], "refresh DDC hatasında softDim'e ulaşmalı")
+        controller.set(.softDim, 25)
+        scheduler.advance(by: 300)
+        XCTAssertEqual(dim.values[.softDim], 25)
+        XCTAssertEqual(controller.status, .unresponsive, "DDC durumu softDim yüzünden düzelmez")
     }
 }
