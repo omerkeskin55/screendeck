@@ -31,7 +31,6 @@ final class AppModel: ObservableObject {
     var pollTimer: Timer?
     private var scheduleTimer: Timer?
     private var lastScheduleCheck = Date()
-    private lazy var scrollMonitor = MenuBarScrollMonitor { [weak self] screen, steps in self?.scrollBrightness(on: screen, steps: steps) }
     lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }
 
     init(store: SettingsStore = SettingsStore(directory: SettingsStore.defaultDirectory())) {
@@ -53,7 +52,6 @@ final class AppModel: ObservableObject {
         refreshAppearance()
         rediscover(restore: true)
         startKeyHandling()
-        scrollMonitor.start()
         startScheduleTimer()
     }
 
@@ -108,13 +106,6 @@ final class AppModel: ObservableObject {
         let identity = DisplayIdentity(vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
                                        serial: CGDisplaySerialNumber(id))
         return displays.first { $0.identity == identity }
-    }
-
-    /// Menü çubuğu simgesi üzerinde kaydırma: o menü çubuğunun ekranının parlaklığını ayarlar.
-    private func scrollBrightness(on screen: NSScreen, steps: Int) {
-        guard let d = controller(for: screen), d.status == .ok, d.supported.contains(.brightness),
-              let v = d.values[.brightness] else { return }
-        userSet(.brightness, v.current + steps * stepSize(max: v.max), on: d)
     }
 
     func setInputSource(_ code: Int, on d: DisplayController) { d.setInputSource(code) }
