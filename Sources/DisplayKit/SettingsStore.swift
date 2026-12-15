@@ -22,6 +22,9 @@ public final class SettingsStore {
         var syncOffset = 0
         var eyeReminder = false
         var idleDim = false
+        var windowKeys = true
+        var dragZones = true
+        var zoneLayout: ZoneLayout = .twoColumns
 
         init() {}
 
@@ -37,6 +40,10 @@ public final class SettingsStore {
             syncOffset = try c.decodeIfPresent(Int.self, forKey: .syncOffset) ?? 0
             eyeReminder = try c.decodeIfPresent(Bool.self, forKey: .eyeReminder) ?? false
             idleDim = try c.decodeIfPresent(Bool.self, forKey: .idleDim) ?? false
+            windowKeys = try c.decodeIfPresent(Bool.self, forKey: .windowKeys) ?? true
+            dragZones = try c.decodeIfPresent(Bool.self, forKey: .dragZones) ?? true
+            // Bilinmeyen düzen (ör. daha yeni sürümden) dosyayı bozuk saydırmamalı.
+            zoneLayout = (try? c.decodeIfPresent(ZoneLayout.self, forKey: .zoneLayout)).flatMap { $0 } ?? .twoColumns
         }
     }
 
@@ -148,5 +155,20 @@ public final class SettingsStore {
     public var idleDim: Bool {
         get { locked { state.idleDim } }
         set { locked { state.idleDim = newValue; save() } }
+    }
+
+    public var windowKeys: Bool {
+        get { locked { state.windowKeys } }
+        set { locked { state.windowKeys = newValue; save() } }
+    }
+
+    public var dragZones: Bool {
+        get { locked { state.dragZones } }
+        set { locked { state.dragZones = newValue; save() } }
+    }
+
+    public var zoneLayout: ZoneLayout {
+        get { locked { state.zoneLayout } }
+        set { locked { state.zoneLayout = newValue; save() } }
     }
 }

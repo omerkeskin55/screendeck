@@ -39,7 +39,13 @@ final class AppModel: ObservableObject {
     var eyeCare = EyeCare(start: Date(), remind: false, dimWhenIdle: false)
     var lastSyncSource: Int?
     var idleSaved: [String: Int] = [:]
-    var rescueHotKey: RescueHotKey?
+    let hotKeys = HotKeyCenter()
+    // Pencere düzeni (AppModel+Windows.swift)
+    @Published var windowKeysOn = true
+    @Published var dragZonesOn = true
+    @Published var zoneLayout: ZoneLayout = .twoColumns
+    var windowKeyIDs: [UInt32] = []
+    let dragZones = DragZones()
     private var lastScheduleCheck = Date()
     lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }
 
@@ -64,6 +70,7 @@ final class AppModel: ObservableObject {
         startKeyHandling()
         updateScheduleTimer()
         startCare()
+        startWindows()
     }
 
     private func currentSnapshot() -> [DisplayController] {

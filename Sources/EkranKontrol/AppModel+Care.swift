@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import DisplayKit
 
 /// Dahili ekrana senkron, göz sağlığı ve "beni kurtar".
@@ -9,7 +10,7 @@ extension AppModel {
         eyeReminderOn = store.eyeReminder
         idleDimOn = store.idleDim
         eyeCare = EyeCare(start: Date(), remind: eyeReminderOn, dimWhenIdle: idleDimOn)
-        rescueHotKey = RescueHotKey { [weak self] in self?.rescue() }
+        hotKeys.register(keyCode: kVK_ANSI_0, modifiers: controlKey | optionKey | cmdKey) { [weak self] in self?.rescue() }
         updateCareTimer()
     }
 

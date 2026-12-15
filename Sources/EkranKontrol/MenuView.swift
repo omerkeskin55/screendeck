@@ -30,6 +30,8 @@ struct MenuView: View {
             Divider()
             presetsSection
             Divider()
+            windowsSection
+            Divider()
             careSection
             Divider()
             Toggle("Girişte aç", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
@@ -41,6 +43,29 @@ struct MenuView: View {
         .onAppear { model.refreshAppearance() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             model.refreshAppearance()
+        }
+    }
+
+    private var windowsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Pencere düzeni").font(.headline)
+            Toggle("Kısayollarla yerleştir (⌃⌥)", isOn: Binding(get: { model.windowKeysOn }, set: { model.setWindowKeys($0) }))
+            if model.windowKeysOn {
+                Text("←→↑↓ yarım · U I J K çeyrek · D F G üçte bir · E T üçte iki · Return tam ekran · C ortala · ⌃⌥⌘←→ diğer ekran")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            Toggle("⌘ + sürükleyince bölgeleri göster", isOn: Binding(get: { model.dragZonesOn }, set: { model.setDragZones($0) }))
+            if model.dragZonesOn {
+                Picker("Bölge düzeni", selection: Binding(get: { model.zoneLayout }, set: { model.setZoneLayout($0) })) {
+                    ForEach(ZoneLayout.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.menu)
+                Text("Pencereyi başlık çubuğundan tutup sürüklerken ⌘'ye bas, bırakınca bölgeye oturur.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            if !model.accessibilityGranted {
+                Text("Pencere taşımak için Erişilebilirlik izni gerekir.").font(.caption2).foregroundStyle(.orange)
+            }
         }
     }
 
