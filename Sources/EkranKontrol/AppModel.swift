@@ -1,4 +1,5 @@
 import SwiftUI
+import ServiceManagement
 import DisplayKit
 
 final class AppModel: ObservableObject {
@@ -7,6 +8,8 @@ final class AppModel: ObservableObject {
     /// Denetleyiciler değer değiştirince artar; görünümü yeniler.
     @Published private(set) var revision = 0
     @Published var accessibilityGranted = false
+    @Published private(set) var launchAtLogin = false
+    @Published private(set) var keysEnabled = true
 
     let store: SettingsStore
     private let work = DispatchQueue(label: "EkranKontrol.work")
@@ -17,6 +20,7 @@ final class AppModel: ObservableObject {
     private var events: SystemEvents?
     private var dirty: [String: [Control: Int]] = [:]
     private var saveItem: DispatchWorkItem?
+    private let osd = OSDWindow()
     var mutedVolumes: [String: Int] = [:]
     var pollTimer: Timer?
     lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }
@@ -24,6 +28,8 @@ final class AppModel: ObservableObject {
     init(store: SettingsStore = SettingsStore(directory: SettingsStore.defaultDirectory())) {
         self.store = store
         presets = store.presets
+        keysEnabled = store.keysEnabled
+        launchAtLogin = SMAppService.mainApp.status == .enabled
         coordinator = RestoreCoordinator(store: store, scheduler: restoreScheduler) { [weak self] in
             self?.currentSnapshot() ?? []
         }
@@ -58,14 +64,49 @@ final class AppModel: ObservableObject {
 
     // MARK: değer ayarlama
 
-    func userSet(_ control: Control, _ value: Int, on d: DisplayController) {
+    func userSet(_ control: Control, _ value: Int, on d: DisplayController, showOSD: Bool = true) {
         d.set(control, value)
+        if showOSD { showOnScreen(control, d) }
         let key = d.identity.key
         dirty[key, default: store.values(for: key) ?? [:]][control] = d.values[control]?.current ?? value
         saveItem?.cancel()
         let item = DispatchWorkItem { [weak self] in self?.flushSaves() }
         saveItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: item)
+    }
+
+    private func showOnScreen(_ control: Control, _ d: DisplayController) {
+        guard let v = d.values[control], v.max > 0 else { return }
+        let screen = NSScreen.screens.first { s in
+            guard let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return false }
+            let id = n.uint32Value
+            return DisplayIdentity(vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
+                                   serial: CGDisplaySerialNumber(id)) == d.identity
+        } ?? NSScreen.main
+        guard let screen else { return }
+        let symbol: String
+        switch control {
+        case .brightness: symbol = "sun.max.fill"
+        case .contrast: symbol = "circle.lefthalf.filled"
+        case .volume: symbol = v.current == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill"
+        case .softDim: symbol = "moon.fill"
+        }
+        osd.show(symbol: symbol, value: Double(v.current) / Double(v.max), on: screen)
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            store.launchAtLogin = on
+        } catch {
+            NSLog("Girişte açma ayarı değiştirilemedi: \(error)")
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func setKeysEnabled(_ on: Bool) {
+        store.keysEnabled = on
+        keysEnabled = on
     }
 
     private func flushSaves() {
@@ -99,7 +140,7 @@ final class AppModel: ObservableObject {
         for d in displays {
             guard let entry = preset.displays[d.identity.key] else { continue }
             for (raw, value) in entry {
-                if let control = Control(rawValue: raw) { userSet(control, value, on: d) }
+                if let control = Control(rawValue: raw) { userSet(control, value, on: d, showOSD: false) }
             }
         }
     }

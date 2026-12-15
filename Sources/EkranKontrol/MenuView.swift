@@ -20,6 +20,8 @@ struct MenuView: View {
             Divider()
             presetsSection
             Divider()
+            Toggle("Girişte aç", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+            Toggle("Klavye tuşlarını kullan", isOn: Binding(get: { model.keysEnabled }, set: { model.setKeysEnabled($0) }))
             Button("Çık") { NSApplication.shared.terminate(nil) }
         }
         .padding(14)
