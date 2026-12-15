@@ -107,3 +107,31 @@ final class CareSettingsTests: XCTestCase {
         XCTAssertTrue(reloaded.idleDim)
     }
 }
+
+final class CareIntervalTests: XCTestCase {
+    func testNothingEnabledMeansNoTimerAtAll() {
+        XCTAssertNil(careInterval(sync: false, syncRecentlyChanged: false, eye: false, dimmed: false))
+    }
+
+    func testEyeCareAloneChecksEveryTenSeconds() {
+        XCTAssertEqual(careInterval(sync: false, syncRecentlyChanged: false, eye: true, dimmed: false), 10)
+    }
+
+    func testSyncSlowsDownWhenBrightnessIsStable() {
+        XCTAssertEqual(careInterval(sync: true, syncRecentlyChanged: false, eye: false, dimmed: false), 3)
+        XCTAssertEqual(careInterval(sync: true, syncRecentlyChanged: true, eye: false, dimmed: false), 1)
+    }
+
+    func testDimmedScreenWatchesClosely() {
+        // Kısık ekran, dokununca hemen eski haline dönmeli.
+        XCTAssertEqual(careInterval(sync: false, syncRecentlyChanged: false, eye: true, dimmed: true), 1)
+    }
+
+    func testShortestNeedWins() {
+        XCTAssertEqual(careInterval(sync: true, syncRecentlyChanged: false, eye: true, dimmed: false), 3)
+    }
+
+    func testDimmedStaysWatchedEvenIfFeaturesWereTurnedOff() {
+        XCTAssertEqual(careInterval(sync: false, syncRecentlyChanged: false, eye: false, dimmed: true), 1)
+    }
+}

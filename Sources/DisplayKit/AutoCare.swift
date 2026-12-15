@@ -73,3 +73,15 @@ public struct EyeCare {
         return nil
     }
 }
+
+// MARK: Zamanlayıcı aralığı
+
+/// Bakım zamanlayıcısının bir sonraki uyanma aralığı (saniye); yapılacak iş yoksa `nil` (zamanlayıcı hiç kurulmaz).
+/// Sabit saniyelik yoklama yerine, işin gerektirdiği kadar seyrek uyanılır.
+public func careInterval(sync: Bool, syncRecentlyChanged: Bool, eye: Bool, dimmed: Bool) -> TimeInterval? {
+    if dimmed { return 1 }
+    var candidates: [TimeInterval] = []
+    if sync { candidates.append(syncRecentlyChanged ? 1 : 3) }
+    if eye { candidates.append(10) }
+    return candidates.min()
+}

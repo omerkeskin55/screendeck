@@ -14,25 +14,31 @@ extension AppModel {
         updateCareTimer()
     }
 
-    /// Saniyelik zamanlayıcı yalnızca bir özellik açıkken (ya da kısık ekran geri yüklenecekken) çalışır.
-    private func updateCareTimer() {
-        let needed = syncEnabled || eyeReminderOn || idleDimOn || !idleSaved.isEmpty
-        if needed, careTimer == nil {
-            careTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.careTick() }
-        } else if !needed {
-            careTimer?.invalidate()
-            careTimer = nil
-        }
+    /// Tek seferlik zamanlayıcı zinciri: bir sonraki uyanma, işin gerektirdiği kadar seyrek planlanır
+    /// (boşta 3-10 sn, kısık ekranda 1 sn); hiçbir özellik açık değilse zamanlayıcı hiç kurulmaz.
+    /// Toleranslı olduğu için sistem uyanmayı başka işlerle birleştirebilir.
+    func updateCareTimer() {
+        careTimer?.invalidate()
+        careTimer = nil
+        let recent = lastSyncChange.map { Date().timeIntervalSince($0) < 30 } ?? false
+        guard let interval = careInterval(sync: syncEnabled, syncRecentlyChanged: recent,
+                                          eye: eyeReminderOn || idleDimOn, dimmed: !idleSaved.isEmpty) else { return }
+        let timer = Timer(timeInterval: interval, repeats: false) { [weak self] _ in self?.careTick() }
+        timer.tolerance = interval * 0.3
+        RunLoop.main.add(timer, forMode: .common)
+        careTimer = timer
     }
 
     private func careTick() {
         if syncEnabled, idleSaved.isEmpty { syncOnce() }
-        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
-        switch eyeCare.tick(now: Date(), idle: idle) {
-        case .remind: showBreakReminder()
-        case .dim: dimForIdle()
-        case .undim: undimFromIdle()
-        case nil: break
+        if eyeReminderOn || idleDimOn || !idleSaved.isEmpty {
+            let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+            switch eyeCare.tick(now: Date(), idle: idle) {
+            case .remind: showBreakReminder()
+            case .dim: dimForIdle()
+            case .undim: undimFromIdle()
+            case nil: break
+            }
         }
         updateCareTimer()
     }
@@ -50,6 +56,7 @@ extension AppModel {
     private func syncOnce() {
         guard let source = builtInBrightnessPercent(), shouldApplySync(lastSource: lastSyncSource, source: source) else { return }
         lastSyncSource = source
+        lastSyncChange = Date()
         for d in displays where !d.isBuiltIn && d.status == .ok && d.supported.contains(.brightness) {
             guard let v = d.values[.brightness] else { continue }
             d.set(.brightness, syncedBrightness(source: source, offset: syncOffset, max: v.max))

@@ -14,6 +14,7 @@ final class DragZones {
     private var monitors: [Any] = []
     private var window: AXUIElement?
     private var startOrigin: CGPoint?
+    private var mouseDownAt: CGPoint?      // pencere sorgusu ancak sürükleme başlayınca yapılır
     private var target: (area: CGRect, unit: UnitRect)?
     private var lastCheck = Date.distantPast
     private let overlay = ZoneOverlay()
@@ -40,6 +41,7 @@ final class DragZones {
     private func reset() {
         window = nil
         startOrigin = nil
+        mouseDownAt = nil
         hideOverlay()
     }
 
@@ -51,10 +53,14 @@ final class DragZones {
     private func handle(_ event: NSEvent) {
         switch event.type {
         case .leftMouseDown:
-            window = WindowMover.window(at: WindowMover.cursorLocation())
-            startOrigin = window.flatMap { WindowMover.frame(of: $0) }?.origin
+            // Her tıklamada başka uygulamaya Erişilebilirlik sorgusu göndermemek için yalnızca konum saklanır;
+            // pencere, sürükleme başlayınca ilk olayda bulunur.
+            window = nil
+            startOrigin = nil
+            mouseDownAt = WindowMover.cursorLocation()
             target = nil
         case .leftMouseDragged:
+            resolveWindowIfNeeded()
             updateOverlay(command: event.modifierFlags.contains(.command))
         case .flagsChanged:
             if !event.modifierFlags.contains(.command), commandZonesOn { hideOverlay() }
@@ -66,6 +72,13 @@ final class DragZones {
         default:
             break
         }
+    }
+
+    private func resolveWindowIfNeeded() {
+        guard window == nil, let down = mouseDownAt else { return }
+        mouseDownAt = nil
+        window = WindowMover.window(at: down)
+        startOrigin = window.flatMap { WindowMover.frame(of: $0) }?.origin
     }
 
     private func updateOverlay(command: Bool) {

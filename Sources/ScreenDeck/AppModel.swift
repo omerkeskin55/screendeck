@@ -38,6 +38,7 @@ final class AppModel: ObservableObject {
     var careTimer: Timer?
     var eyeCare = EyeCare(start: Date(), remind: false, dimWhenIdle: false)
     var lastSyncSource: Int?
+    var lastSyncChange: Date?
     var idleSaved: [String: Int] = [:]
     let hotKeys = HotKeyCenter()
     // Pencere düzeni (AppModel+Windows.swift)
