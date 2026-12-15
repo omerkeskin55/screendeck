@@ -103,3 +103,49 @@ final class HardwareControllerTests: XCTestCase {
         print("HW controller restored: brightness=\(before.b) volume=\(before.v)")
     }
 }
+
+final class HardwareAppearanceTests: XCTestCase {
+    override func setUpWithError() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+    }
+
+    private func roundTrip(_ control: AppearanceControl, name: String) throws {
+        XCTAssertTrue(control.isSupported, "\(name) desteklenmiyor")
+        let before = try XCTUnwrap(control.isEnabled(), "\(name) durumu okunamadı")
+        defer { control.setEnabled(before) }
+        XCTAssertTrue(control.setEnabled(!before), "\(name) değişmedi")
+        XCTAssertEqual(control.isEnabled(), !before)
+        XCTAssertTrue(control.setEnabled(before))
+        XCTAssertEqual(control.isEnabled(), before)
+        print("HW \(name): başlangıç=\(before), değiştirildi ve geri alındı")
+    }
+
+    func testTrueToneReadsTogglesAndRestores() throws { try roundTrip(TrueToneControl(), name: "True Tone") }
+    func testNightShiftReadsTogglesAndRestores() throws { try roundTrip(NightShiftControl(), name: "Night Shift") }
+
+    /// Kayıt amaçlı: Night Shift açılıp kapanınca Dell'deki ekstra kısma (gama) korunuyor mu?
+    func testSoftDimSurvivesNightShiftToggle() throws {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 8)
+        var n: UInt32 = 0
+        CGGetOnlineDisplayList(8, &ids, &n)
+        let id = try XCTUnwrap(ids.prefix(Int(n)).first { CGDisplayIsBuiltin($0) == 0 }, "harici ekran yok")
+        func lastRed() -> Float {
+            var r = [CGGammaValue](repeating: 0, count: 256), g = r, b = r
+            var count: UInt32 = 0
+            CGGetDisplayTransferByTable(id, 256, &r, &g, &b, &count)
+            return r[Int(count) - 1]
+        }
+        let ns = NightShiftControl()
+        let original = try XCTUnwrap(ns.isEnabled())
+        let dim = SoftwareDimBackend(displayID: id)
+        defer { ns.setEnabled(original); try? dim.write(.softDim, 0); SoftwareDimBackend.restoreAll() }
+        try dim.write(.softDim, 40)
+        print("HW dim+nightshift: dim=40 night=\(original) lastRed=\(lastRed())")
+        ns.setEnabled(!original)
+        Thread.sleep(forTimeInterval: 2)
+        print("HW dim+nightshift: dim=40 night=\(!original) lastRed=\(lastRed())")
+        ns.setEnabled(original)
+        Thread.sleep(forTimeInterval: 2)
+        print("HW dim+nightshift: dim=40 night=\(original) (geri) lastRed=\(lastRed())")
+    }
+}
