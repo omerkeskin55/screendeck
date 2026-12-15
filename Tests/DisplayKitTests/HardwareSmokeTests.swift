@@ -66,3 +66,15 @@ final class HardwareDimTests: XCTestCase {
         SoftwareDimBackend.restoreAll()
     }
 }
+
+final class HardwareCatalogTests: XCTestCase {
+    func testDiscoverFindsBuiltInAndDell() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        let found = DisplayCatalog.discover()
+        for c in found { print("HW catalog: \(c.name) builtin=\(c.isBuiltIn) key=\(c.identity.key) supported=\(c.supported.map(\.rawValue).sorted()) status=\(c.status)") }
+        XCTAssertEqual(found.filter(\.isBuiltIn).first?.supported, [.brightness, .softDim])
+        let external = try XCTUnwrap(found.first { !$0.isBuiltIn })
+        XCTAssertEqual(external.supported, [.brightness, .contrast, .volume, .softDim])
+        XCTAssertEqual(external.status, .ok)
+    }
+}
