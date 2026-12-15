@@ -108,3 +108,51 @@ final class RelocateTests: XCTestCase {
         XCTAssertEqual(relocated(CGRect(x: 0, y: 0, width: 10, height: 10), from: .zero, to: to), to)
     }
 }
+
+final class EdgeSnapTests: XCTestCase {
+    private let screen = CGRect(x: 0, y: 0, width: 1800, height: 1169)
+    private let dell = CGRect(x: 1800, y: -300, width: 2560, height: 1440)
+
+    private func snap(_ x: Double, _ y: Double, others: [CGRect] = []) -> Snap? {
+        edgeSnap(cursor: CGPoint(x: x, y: y), screen: screen, allScreens: [screen] + others)
+    }
+
+    func testEdgesMapToHalvesAndMaximize() {
+        XCTAssertEqual(snap(0, 600), .leftHalf)
+        XCTAssertEqual(snap(1799, 600), .rightHalf)
+        XCTAssertEqual(snap(900, 0), .maximize)
+    }
+
+    func testCornersMapToQuarters() {
+        XCTAssertEqual(snap(0, 0), .topLeft)
+        XCTAssertEqual(snap(1799, 0), .topRight)
+        XCTAssertEqual(snap(0, 1168), .bottomLeft)
+        XCTAssertEqual(snap(1799, 1168), .bottomRight)
+        XCTAssertEqual(snap(2, 20), .topLeft)          // köşe bölgesi kenardan 40 pikseli kapsar
+    }
+
+    func testBottomEdgeAndInteriorDoNothing() {
+        XCTAssertNil(snap(900, 1168))                  // Dock bölgesi yanlışlıkla tetiklenmesin
+        XCTAssertNil(snap(900, 600))
+        XCTAssertNil(snap(30, 600))                    // kenar payı dışında
+    }
+
+    func testEdgeSharedWithANeighbouringDisplayDoesNotSnap() {
+        // MacBook'un sağ kenarı Dell'e bitişik: imleç buradan geçip gider, yapışma tetiklenmemeli.
+        XCTAssertNil(snap(1799, 600, others: [dell]))
+        XCTAssertEqual(snap(0, 600, others: [dell]), .leftHalf)   // dış kenar yine çalışır
+    }
+}
+
+final class EdgeSnapSettingTests: XCTestCase {
+    func testEdgeSnapDefaultsOnAndPersists() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("edge-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(#"{"keysEnabled":true}"#.utf8).write(to: dir.appendingPathComponent("state.json"))
+        let s = SettingsStore(directory: dir)
+        XCTAssertTrue(s.edgeSnap)
+        s.edgeSnap = false
+        XCTAssertFalse(SettingsStore(directory: dir).edgeSnap)
+    }
+}

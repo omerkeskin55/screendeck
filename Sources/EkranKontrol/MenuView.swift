@@ -69,6 +69,10 @@ struct MenuView: View {
                         .font(.caption2).foregroundStyle(.orange)
                 }
             }
+            Toggle("Kenara sürükleyince yapıştır", isOn: Binding(get: { model.edgeSnapOn }, set: { model.setEdgeSnap($0) }))
+            if model.edgeSnapOn {
+                Text("Sol/sağ kenar yarım, üst kenar tam ekran, köşeler çeyrek.").font(.caption2).foregroundStyle(.secondary)
+            }
             Toggle("⌘ + sürükleyince bölgeleri göster", isOn: Binding(get: { model.dragZonesOn }, set: { model.setDragZones($0) }))
             if model.dragZonesOn {
                 Picker("Bölge düzeni", selection: Binding(get: { model.zoneLayout }, set: { model.setZoneLayout($0) })) {

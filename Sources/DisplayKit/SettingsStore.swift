@@ -24,6 +24,7 @@ public final class SettingsStore {
         var idleDim = false
         var windowKeys = true
         var dragZones = true
+        var edgeSnap = true
         var zoneLayout: ZoneLayout = .twoColumns
 
         init() {}
@@ -42,6 +43,7 @@ public final class SettingsStore {
             idleDim = try c.decodeIfPresent(Bool.self, forKey: .idleDim) ?? false
             windowKeys = try c.decodeIfPresent(Bool.self, forKey: .windowKeys) ?? true
             dragZones = try c.decodeIfPresent(Bool.self, forKey: .dragZones) ?? true
+            edgeSnap = try c.decodeIfPresent(Bool.self, forKey: .edgeSnap) ?? true
             // Bilinmeyen düzen (ör. daha yeni sürümden) dosyayı bozuk saydırmamalı.
             zoneLayout = (try? c.decodeIfPresent(ZoneLayout.self, forKey: .zoneLayout)).flatMap { $0 } ?? .twoColumns
         }
@@ -170,5 +172,10 @@ public final class SettingsStore {
     public var zoneLayout: ZoneLayout {
         get { locked { state.zoneLayout } }
         set { locked { state.zoneLayout = newValue; save() } }
+    }
+
+    public var edgeSnap: Bool {
+        get { locked { state.edgeSnap } }
+        set { locked { state.edgeSnap = newValue; save() } }
     }
 }

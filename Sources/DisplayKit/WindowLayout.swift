@@ -101,3 +101,28 @@ public func relocated(_ frame: CGRect, from: CGRect, to: CGRect) -> CGRect {
                         width: Double(frame.width / from.width), height: Double(frame.height / from.height))
     return windowFrame(for: unit, in: to)
 }
+
+/// Pencere sürüklenirken imleç ekran kenarına ya da köşesine gelince uygulanacak yerleşim (Rectangle gibi):
+/// sol/sağ kenar yarım, üst kenar tam ekran, köşeler çeyrek. Alt kenar Dock'a denk geldiği için tetiklenmez;
+/// başka bir ekrana bitişik kenar da tetiklenmez (imleç oradan geçer).
+public func edgeSnap(cursor: CGPoint, screen: CGRect, allScreens: [CGRect],
+                     margin: CGFloat = 5, corner: CGFloat = 40) -> Snap? {
+    func shared(_ probe: CGPoint) -> Bool { allScreens.contains { $0 != screen && $0.contains(probe) } }
+    let left = cursor.x <= screen.minX + margin && !shared(CGPoint(x: screen.minX - 10, y: cursor.y))
+    let right = cursor.x >= screen.maxX - margin - 1 && !shared(CGPoint(x: screen.maxX + 10, y: cursor.y))
+    let top = cursor.y <= screen.minY + margin && !shared(CGPoint(x: cursor.x, y: screen.minY - 10))
+    let bottom = cursor.y >= screen.maxY - margin - 1 && !shared(CGPoint(x: cursor.x, y: screen.maxY + 10))
+    let inTopBand = cursor.y <= screen.minY + corner
+    let inBottomBand = cursor.y >= screen.maxY - corner - 1
+    let inLeftBand = cursor.x <= screen.minX + corner
+    let inRightBand = cursor.x >= screen.maxX - corner - 1
+
+    if left && inTopBand || top && inLeftBand { return .topLeft }
+    if right && inTopBand || top && inRightBand { return .topRight }
+    if left && inBottomBand || bottom && inLeftBand { return .bottomLeft }
+    if right && inBottomBand || bottom && inRightBand { return .bottomRight }
+    if left { return .leftHalf }
+    if right { return .rightHalf }
+    if top { return .maximize }
+    return nil
+}

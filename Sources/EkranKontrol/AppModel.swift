@@ -43,6 +43,7 @@ final class AppModel: ObservableObject {
     // Pencere düzeni (AppModel+Windows.swift)
     @Published var windowKeysOn = true
     @Published var dragZonesOn = true
+    @Published var edgeSnapOn = true
     @Published var zoneLayout: ZoneLayout = .twoColumns
     var windowKeyIDs: [UInt32] = []
     @Published var shortcutConflicts: [String] = []

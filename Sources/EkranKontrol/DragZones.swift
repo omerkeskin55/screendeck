@@ -2,20 +2,28 @@ import AppKit
 import ApplicationServices
 import DisplayKit
 
-/// ⌘ basılıyken pencere sürüklenince bölgeleri gösterir; fare bırakılınca pencere bölgeye oturur.
-/// Yalnızca gerçekten bir pencere taşınıyorsa devreye girer (⌘ ile dosya sürüklemek karışmaz).
+/// Pencere sürüklenirken iki yol sunar; ikisinde de pencere fare bırakılınca hedefe oturur:
+/// - ⌘ basılıyken bölge düzeni gösterilir;
+/// - ⌘'siz, imleç ekran kenarına ya da köşesine gelince Rectangle gibi yarım / tam ekran / çeyrek önizlenir.
+/// Yalnızca gerçekten bir pencere taşınıyorsa devreye girer (⌘ ile dosya sürüklemek ya da metin seçmek karışmaz).
 final class DragZones {
     var layout: ZoneLayout = .twoColumns
+    var commandZonesOn = true
+    var edgeSnapOn = true
+
     private var monitors: [Any] = []
     private var window: AXUIElement?
     private var startOrigin: CGPoint?
-    private var activeZone: (screen: WindowMover.Screen, index: Int)?
+    private var target: (area: CGRect, unit: UnitRect)?
     private var lastCheck = Date.distantPast
     private let overlay = ZoneOverlay()
 
-    var isRunning: Bool { !monitors.isEmpty }
+    /// Ayarlar değişince çağrılır: bir özellik açıksa izleme çalışır, ikisi de kapalıysa durur.
+    func apply() {
+        if commandZonesOn || edgeSnapOn { start() } else { stop() }
+    }
 
-    func start() {
+    private func start() {
         guard monitors.isEmpty else { return }
         let mask: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .flagsChanged]
         if let m = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] in self?.handle($0) }) {
@@ -23,7 +31,7 @@ final class DragZones {
         }
     }
 
-    func stop() {
+    private func stop() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
         reset()
@@ -32,7 +40,11 @@ final class DragZones {
     private func reset() {
         window = nil
         startOrigin = nil
-        activeZone = nil
+        hideOverlay()
+    }
+
+    private func hideOverlay() {
+        target = nil
         overlay.hide()
     }
 
@@ -41,15 +53,14 @@ final class DragZones {
         case .leftMouseDown:
             window = WindowMover.window(at: WindowMover.cursorLocation())
             startOrigin = window.flatMap { WindowMover.frame(of: $0) }?.origin
-            activeZone = nil
+            target = nil
         case .leftMouseDragged:
-            guard event.modifierFlags.contains(.command) else { return hideOverlay() }
-            updateOverlay()
+            updateOverlay(command: event.modifierFlags.contains(.command))
         case .flagsChanged:
-            if !event.modifierFlags.contains(.command) { hideOverlay() }
+            if !event.modifierFlags.contains(.command), commandZonesOn { hideOverlay() }
         case .leftMouseUp:
-            if let zone = activeZone, let window {
-                WindowMover.setFrame(window, windowFrame(for: layout.zones[zone.index], in: zone.screen.area))
+            if let target, let window {
+                WindowMover.setFrame(window, windowFrame(for: target.unit, in: target.area))
             }
             reset()
         default:
@@ -57,12 +68,7 @@ final class DragZones {
         }
     }
 
-    private func hideOverlay() {
-        activeZone = nil
-        overlay.hide()
-    }
-
-    private func updateOverlay() {
+    private func updateOverlay(command: Bool) {
         // Pencere okuması her sürükleme olayında gerekmez.
         guard Date().timeIntervalSince(lastCheck) > 0.03 else { return }
         lastCheck = Date()
@@ -70,9 +76,19 @@ final class DragZones {
             return hideOverlay()
         }
         let cursor = WindowMover.cursorLocation()
-        guard let screen = WindowMover.screens().first(where: { $0.frame.contains(cursor) }) else { return hideOverlay() }
-        let index = zoneIndex(at: cursor, in: screen.area, zones: layout.zones)
-        activeZone = index.map { (screen, $0) }
-        overlay.show(on: screen, zones: layout.zones, highlighted: index)
+        let screens = WindowMover.screens()
+        guard let screen = screens.first(where: { $0.frame.contains(cursor) }) else { return hideOverlay() }
+
+        if command && commandZonesOn {
+            let index = zoneIndex(at: cursor, in: screen.area, zones: layout.zones)
+            target = index.map { (screen.area, layout.zones[$0]) }
+            overlay.show(on: screen, zones: layout.zones, highlighted: index)
+        } else if edgeSnapOn,
+                  let snap = DisplayKit.edgeSnap(cursor: cursor, screen: screen.frame, allScreens: screens.map(\.frame)) {
+            target = (screen.area, snap.unit)
+            overlay.show(on: screen, zones: [snap.unit], highlighted: 0)
+        } else {
+            hideOverlay()
+        }
     }
 }

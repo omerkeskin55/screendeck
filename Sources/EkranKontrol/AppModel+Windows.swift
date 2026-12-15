@@ -8,6 +8,7 @@ extension AppModel {
     func startWindows() {
         windowKeysOn = store.windowKeys
         dragZonesOn = store.dragZones
+        edgeSnapOn = store.edgeSnap
         zoneLayout = store.zoneLayout
         applyWindowKeys()
         applyDragZones()
@@ -25,6 +26,12 @@ extension AppModel {
         applyDragZones()
     }
 
+    func setEdgeSnap(_ on: Bool) {
+        edgeSnapOn = on
+        store.edgeSnap = on
+        applyDragZones()
+    }
+
     func setZoneLayout(_ layout: ZoneLayout) {
         zoneLayout = layout
         store.zoneLayout = layout
@@ -33,7 +40,9 @@ extension AppModel {
 
     private func applyDragZones() {
         dragZones.layout = zoneLayout
-        if dragZonesOn { dragZones.start() } else { dragZones.stop() }
+        dragZones.commandZonesOn = dragZonesOn
+        dragZones.edgeSnapOn = edgeSnapOn
+        dragZones.apply()
     }
 
     private func applyWindowKeys() {
