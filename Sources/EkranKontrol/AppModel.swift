@@ -31,10 +31,10 @@ final class AppModel: ObservableObject {
     var pollTimer: Timer?
     private var scheduleTimer: Timer?
     // Bakım ve otomasyon (AppModel+Care.swift)
-    var syncEnabled = false
-    var syncOffset = 0
-    var eyeReminderOn = false
-    var idleDimOn = false
+    @Published var syncEnabled = false
+    @Published var syncOffset = 0
+    @Published var eyeReminderOn = false
+    @Published var idleDimOn = false
     var careTimer: Timer?
     var eyeCare = EyeCare(start: Date(), remind: false, dimWhenIdle: false)
     var lastSyncSource: Int?
