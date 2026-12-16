@@ -1,20 +1,19 @@
 # ScreenDeck
 
-A small, free macOS menu bar app to control **external monitor brightness, contrast and volume (DDC/CI)**,
-switch resolutions and input sources, and **snap windows** into place. The interface is currently in Turkish.
+A small, free macOS menu bar app for **external monitor brightness, contrast and volume (DDC/CI)**,
+resolution switching and **window snapping**. Native Swift, Apple Silicon. The interface is in Turkish.
 
-Harici ekran kontrolü ve pencere düzeni için küçük bir macOS menü çubuğu uygulaması.
+<img src="docs-assets/menu.png" alt="ScreenDeck menu: brightness, contrast, volume, input and resolution controls for each display" width="344">
 
 ## Features
 
-- Brightness, contrast and volume per display (DDC/CI on external monitors), plus extra software dimming
-- The keyboard's brightness and volume keys act on the display of the focused window
+- Per-display brightness, contrast and volume (DDC/CI on the external monitor), plus software dimming below the hardware minimum
+- Brightness and volume keys control the display of the focused window
 - Resolution and input source switching, True Tone and Night Shift toggles
-- Sync an external monitor with the MacBook's brightness, 20-20-20 eye break reminder, idle dimming
-- Window management: `⌃⌥` shortcuts, zones on `⌘` + drag, edge snapping
-- Rescue shortcut `⌃⌥⌘0`: sets brightness to 70% and clears dimming
-- Updates: checks GitHub at launch and once a day, downloads and verifies new versions,
-  and installs them only when you click
+- Sync the external monitor with the MacBook brightness, 20-20-20 eye break reminder, dim when idle
+- Window management: `⌃⌥` shortcuts, `⌘` + drag zones, snap to screen edges
+- Rescue shortcut `⌃⌥⌘0`: sets brightness back to 70% and removes dimming
+- From version 0.2: checks GitHub for new releases at launch and daily, verifies the signature of the download and asks before installing
 
 ## Install
 
@@ -26,18 +25,16 @@ brew tap omerkeskin55/screendeck https://github.com/omerkeskin55/screendeck
 brew install --cask omerkeskin55/screendeck/screendeck
 ```
 
-Homebrew asks whether to trust this repository on first install. You can also download the zip from
-[Releases](https://github.com/omerkeskin55/screendeck/releases/latest) and move the app to Applications.
-The app is signed with a Developer ID and notarized by Apple.
+Homebrew asks you to trust this repository on first install. You can also download the zip from
+[Releases](https://github.com/omerkeskin55/screendeck/releases/latest). The app is notarized by Apple.
 
 ## Requirements
 
 - Apple Silicon Mac, macOS 14 or later
-- Accessibility permission (System Settings → Privacy & Security → Accessibility) for media keys and window management
-- DDC control works when exactly one external display is connected
+- Accessibility permission (System Settings → Privacy & Security → Accessibility) for the keys and window management
+- DDC works only when exactly one external display is connected
 
-ScreenDeck uses undocumented Apple APIs for brightness, DDC, True Tone and Night Shift,
-so a macOS update may break those features.
+Brightness, DDC, True Tone and Night Shift use undocumented Apple APIs, so a macOS update may break them.
 
 ## Build from source
 
@@ -46,10 +43,15 @@ so a macOS update may break those features.
 open build/ScreenDeck.app
 ```
 
-With Xcode: open `ScreenDeck.xcodeproj` and put `DEVELOPMENT_TEAM = …` in `Signing.local.xcconfig`.
-The project is generated from `project.yml` with `xcodegen generate`.
+With Xcode: open `ScreenDeck.xcodeproj` and put your team ID in `Signing.local.xcconfig` as
+`DEVELOPMENT_TEAM = …`. The project is generated from `project.yml` with `xcodegen generate`.
 
-Tests: `swift test`. Tests that touch real displays only run with `SCREENDECK_HW=1`.
+Tests: `swift test`. Tests that touch real displays run only with `SCREENDECK_HW=1`.
+
+## Türkçe
+
+Harici ekranın parlaklık, kontrast ve sesini, çözünürlüğü ve pencere düzenini menü çubuğundan yöneten
+küçük bir macOS uygulaması. Arayüz Türkçedir; kurulum için yukarıdaki iki komutu çalıştırın.
 
 ## License
 
