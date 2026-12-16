@@ -25,8 +25,14 @@ bir macOS güncellemesi bunları bozabilir.
 ## Kurulum
 
 ```bash
-brew install --cask omerkeskin55/tap/screendeck
+brew tap omerkeskin55/screendeck https://github.com/omerkeskin55/screendeck
 ```
+
+```bash
+brew install --cask omerkeskin55/screendeck/screendeck
+```
+
+Homebrew ilk kurulumda bu depoya güvenip güvenmediğini sorar.
 
 ## Kaynaktan derleme
 

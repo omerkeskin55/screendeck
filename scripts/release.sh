@@ -9,7 +9,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REPO="omerkeskin55/screendeck"
-TAP="omerkeskin55/homebrew-tap"
 PROFILE="${NOTARY_PROFILE:-screendeck}"
 
 fail() { echo "HATA: $*" >&2; exit 1; }
@@ -52,11 +51,9 @@ SHA="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 git push origin main
 gh release create "v$VERSION" "$ZIP" --repo "$REPO" --target main --title "ScreenDeck $VERSION" --generate-notes
 
-gh repo view "$TAP" >/dev/null 2>&1 || gh repo create "$TAP" --public --add-readme --description "Homebrew tap"
-WORK="$(mktemp -d)"
-gh repo clone "$TAP" "$WORK/tap" -- -q
-mkdir -p "$WORK/tap/Casks"
-cat > "$WORK/tap/Casks/screendeck.rb" <<CASK
+# Homebrew tarifi bu depoda durur; ayrı bir tap deposu yok.
+mkdir -p Casks
+cat > Casks/screendeck.rb <<CASK
 cask "screendeck" do
   version "$VERSION"
   sha256 "$SHA"
@@ -74,10 +71,7 @@ cask "screendeck" do
   zap trash: "~/Library/Application Support/EkranKontrol"
 end
 CASK
-git -C "$WORK/tap" config user.name "$(git config user.name)"
-git -C "$WORK/tap" config user.email "$(git config user.email)"
-git -C "$WORK/tap" add Casks/screendeck.rb
-git -C "$WORK/tap" commit -qm "screendeck $VERSION"
-git -C "$WORK/tap" push -q
-rm -rf "$WORK"
-echo "Yayınlandı: brew install --cask omerkeskin55/tap/screendeck"
+git add Casks/screendeck.rb
+git commit -qm "screendeck $VERSION"
+git push -q origin main
+echo "Yayınlandı: brew tap omerkeskin55/screendeck https://github.com/$REPO && brew install --cask screendeck"
