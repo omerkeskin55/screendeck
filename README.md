@@ -35,6 +35,9 @@ brew install --cask omerkeskin55/tap/screendeck
 open build/ScreenDeck.app
 ```
 
+Xcode ile: `ScreenDeck.xcodeproj` dosyasını aç. Takım kimliğini `Signing.local.xcconfig` içine
+`DEVELOPMENT_TEAM = …` olarak yaz. Proje `project.yml` dosyasından `xcodegen generate` ile üretilir.
+
 Testler: `swift test`. Gerçek ekrana dokunan testler yalnızca `EKRAN_HW=1` ile çalışır.
 
 ## Lisans

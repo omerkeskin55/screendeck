@@ -1,0 +1,37 @@
+# Xcode projesi bundan üretilir: `xcodegen generate`
+name: ScreenDeck
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    macOS: "14.0"
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+packages:
+  Kit:
+    path: .
+targets:
+  ScreenDeck:
+    type: application
+    platform: macOS
+    sources: [Sources/ScreenDeck]
+    dependencies:
+      - package: Kit
+        product: DisplayKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.ScreenDeck
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ARCHS: arm64
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO
+schemes:
+  ScreenDeck:
+    build:
+      targets:
+        ScreenDeck: all
+    archive:
+      config: Release

@@ -3,6 +3,8 @@
 # Sürüm numarası Resources/Info.plist'ten okunur. Ön koşullar:
 #   1) "Developer ID Application" sertifikası (Xcode → Settings → Accounts → Manage Certificates)
 #   2) xcrun notarytool store-credentials screendeck   (bir kez)
+# Ya da Xcode ile: Product → Archive → Distribute App → Direct Distribution, sonra
+#   scripts/release.sh /dışa/aktarılan/ScreenDeck.app   (ikisine de gerek kalmaz)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,25 +14,36 @@ PROFILE="${NOTARY_PROFILE:-screendeck}"
 
 fail() { echo "HATA: $*" >&2; exit 1; }
 
-IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
-[ -n "$IDENTITY" ] || fail "'Developer ID Application' sertifikası yok."
 [ -z "$(git status --porcelain)" ] || fail "commit edilmemiş değişiklik var."
 [ "$(git branch --show-current)" = main ] || fail "main dalında değilsin."
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-APP="build/ScreenDeck.app"
 ZIP="build/ScreenDeck-$VERSION.zip"
-
+EXPORTED="${1:-}"
+mkdir -p build
 swift test
-SIGN_IDENTITY="$IDENTITY" scripts/build-app.sh
-codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
-codesign --verify --strict "$APP"
 
-ditto -c -k --keepParent "$APP" "$ZIP"
-xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait | tee build/notary.log
-grep -q "status: Accepted" build/notary.log || fail "Apple onaylamadı; build/notary.log dosyasına bak."
-xcrun stapler staple "$APP"
-rm "$ZIP"
+if [ -n "$EXPORTED" ]; then
+    # Xcode'dan dışa aktarılmış, onaylanmış uygulama: yalnızca doğrulanıp paketlenir.
+    APP="$EXPORTED"
+    [ -d "$APP" ] || fail "uygulama bulunamadı: $APP"
+    codesign -dvv "$APP" 2>&1 | grep -q "Authority=Developer ID Application" || fail "Developer ID ile imzalanmamış."
+    xcrun stapler validate "$APP" >/dev/null || fail "Apple onayı (notarization) uygulamaya eklenmemiş."
+    [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$VERSION" ] \
+        || fail "uygulamanın sürümü Resources/Info.plist ile aynı değil."
+else
+    IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
+    [ -n "$IDENTITY" ] || fail "'Developer ID Application' sertifikası yok."
+    APP="build/ScreenDeck.app"
+    SIGN_IDENTITY="$IDENTITY" scripts/build-app.sh
+    codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+    codesign --verify --strict "$APP"
+    ditto -c -k --keepParent "$APP" "$ZIP"
+    xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait | tee build/notary.log
+    grep -q "status: Accepted" build/notary.log || fail "Apple onaylamadı; build/notary.log dosyasına bak."
+    xcrun stapler staple "$APP"
+    rm "$ZIP"
+fi
 ditto -c -k --keepParent "$APP" "$ZIP"
 SHA="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 
