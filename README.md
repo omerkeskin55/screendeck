@@ -22,7 +22,7 @@ Ekran kontrolü ve pencere düzeni için küçük bir macOS menü çubuğu uygul
 Uygulama parlaklık, DDC, True Tone ve Night Shift için Apple'ın belgelenmemiş API'lerini kullanır;
 bir macOS güncellemesi bunları bozabilir.
 
-## Kurulum (ilk sürüm yayınlandıktan sonra)
+## Kurulum
 
 ```bash
 brew install --cask omerkeskin55/tap/screendeck
