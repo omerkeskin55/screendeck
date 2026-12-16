@@ -1,6 +1,6 @@
 cask "screendeck" do
-  version "0.3"
-  sha256 "a8ad3eab78255ea1647cd3a319bd2477b11aab0d86086f37a0f13fee6f5d001b"
+  version "0.4"
+  sha256 "ed626e91ab8ee4a03ae0ad8adaf758b7d49c1c9fa1e6d6b56ce6f36617c9e321"
 
   url "https://github.com/omerkeskin55/screendeck/releases/download/v#{version}/ScreenDeck-#{version}.zip"
   name "ScreenDeck"
