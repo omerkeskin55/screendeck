@@ -18,11 +18,11 @@ final class UpdateChecker: ObservableObject {
     private static let api = URL(string: "https://api.github.com/repos/omerkeskin55/screendeck/releases/latest")!
     private let daily = NSBackgroundActivityScheduler(identifier: "com.okeskin.ScreenDeck.update")
 
-    /// Menü çubuğu simgesi: bekleyen güncelleme varsa belli olur.
-    var menuSymbol: String {
+    /// Bekleyen güncelleme varsa menü çubuğu simgesi indirme okuna döner.
+    var hasUpdate: Bool {
         switch state {
-        case .ready, .manual: return "arrow.down.circle.fill"
-        default: return "display"
+        case .ready, .manual: return true
+        default: return false
         }
     }
 

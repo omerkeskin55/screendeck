@@ -11,8 +11,11 @@ struct ScreenDeckApp: App {
         MenuBarExtra {
             MenuView(model: model, updates: updates)
         } label: {
-            Image(systemName: updates.menuSymbol)
-                .accessibilityLabel("ScreenDeck")
+            if updates.hasUpdate {
+                Image(systemName: "arrow.down.circle.fill").accessibilityLabel("ScreenDeck: güncelleme var")
+            } else {
+                Image(nsImage: MenuBarIcon.image)
+            }
         }
         .menuBarExtraStyle(.window)
     }

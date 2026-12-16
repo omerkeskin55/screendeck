@@ -23,6 +23,7 @@
 		929817A3A71C8AD572EE31D6 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 15C0DAD3973E2BD802E8FA43 /* AppIcon.icns */; };
 		9A607FDBF3263B7E135A79A6 /* AppModel+Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = B878117AE28A5595121406E8 /* AppModel+Keys.swift */; };
 		9AB646F0BFA09789EF902E33 /* ShortcutList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6298C3167399008BCC243427 /* ShortcutList.swift */; };
+		B8D5EF20C55E2B5EDBD1DB44 /* MenuBarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 619B36A7431A7A148E481DB8 /* MenuBarIcon.swift */; };
 		C30517332F8BAAAAA0B8EE2B /* AudioOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC32DFA60272FFB71DFC4F6A /* AudioOutput.swift */; };
 		C91D3DF8FD3CF63F5FB3D7CF /* ZoneLayoutPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F594D4F699CB70A087C6983 /* ZoneLayoutPicker.swift */; };
 		D90B897EB3550FF5B5DCDC75 /* AppModel+Windows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0723D0579F66885BCE7E9222 /* AppModel+Windows.swift */; };
@@ -38,6 +39,7 @@
 		1CFF86A9E8CE9222E82036A0 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		4A7FDDF4D7A9870235CEA4C9 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuView.swift; sourceTree = "<group>"; };
 		5EA79658E751FE9F168E4701 /* AppModel+Care.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Care.swift"; sourceTree = "<group>"; };
+		619B36A7431A7A148E481DB8 /* MenuBarIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIcon.swift; sourceTree = "<group>"; };
 		6298C3167399008BCC243427 /* ShortcutList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutList.swift; sourceTree = "<group>"; };
 		68A81B1BFCA23F943F885D01 /* HotKeyCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyCenter.swift; sourceTree = "<group>"; };
 		721AEF4DA9402FE43645C7CB /* ScreenDeckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenDeckApp.swift; sourceTree = "<group>"; };
@@ -111,6 +113,7 @@
 				EE9EFE36783FC640715375BB /* GlassStyle.swift */,
 				68A81B1BFCA23F943F885D01 /* HotKeyCenter.swift */,
 				90C3E62AAD9FC5759EE46E1F /* MediaKeyTap.swift */,
+				619B36A7431A7A148E481DB8 /* MenuBarIcon.swift */,
 				4A7FDDF4D7A9870235CEA4C9 /* MenuView.swift */,
 				7746FA1B5728072C85FA5AC8 /* OSDWindow.swift */,
 				721AEF4DA9402FE43645C7CB /* ScreenDeckApp.swift */,
@@ -227,6 +230,7 @@
 				69301C270E7952E14012E159 /* GlassStyle.swift in Sources */,
 				7C28776AAA1EC55B3CCA8B29 /* HotKeyCenter.swift in Sources */,
 				125FD014E127392535690580 /* MediaKeyTap.swift in Sources */,
+				B8D5EF20C55E2B5EDBD1DB44 /* MenuBarIcon.swift in Sources */,
 				6CDA04F3AED241CEF044E754 /* MenuView.swift in Sources */,
 				87AE82E9EBF37D129215B635 /* OSDWindow.swift in Sources */,
 				425439C81C33D7D397FB4C11 /* ScreenDeckApp.swift in Sources */,
