@@ -16,6 +16,6 @@ IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n '
 if [ -n "$IDENTITY" ]; then
     codesign --force --sign "$IDENTITY" "$APP"
 else
-    codesign --force --sign - -r='designated => identifier "com.local.ScreenDeck"' "$APP"
+    codesign --force --sign - -r='designated => identifier "com.okeskin.ScreenDeck"' "$APP"
 fi
 echo "Hazır: $APP"

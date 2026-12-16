@@ -1,7 +1,7 @@
 # Xcode projesi bundan üretilir: `xcodegen generate`
 name: ScreenDeck
 options:
-  bundleIdPrefix: com.local
+  bundleIdPrefix: com.okeskin
   deploymentTarget:
     macOS: "14.0"
 configFiles:
@@ -20,7 +20,7 @@ targets:
         product: DisplayKit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.local.ScreenDeck
+        PRODUCT_BUNDLE_IDENTIFIER: com.okeskin.ScreenDeck
         INFOPLIST_FILE: Resources/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ARCHS: arm64

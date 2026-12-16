@@ -231,7 +231,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.local.ScreenDeck;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okeskin.ScreenDeck;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
 			};
@@ -252,7 +252,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.local.ScreenDeck;
+				PRODUCT_BUNDLE_IDENTIFIER = com.okeskin.ScreenDeck;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
 			};
