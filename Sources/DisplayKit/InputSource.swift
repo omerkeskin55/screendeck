@@ -23,7 +23,7 @@ public enum InputSource: Int, CaseIterable {
     }
 }
 
-/// Giriş kaynağını okuyup yazabilen arka uç. Bilerek `Control` değildir: ön ayarlara ve geri yüklemeye
+/// Giriş kaynağını okuyup yazabilen arka uç. Bilerek `Control` değildir: geri yüklemeye
 /// girerse ekranın girişini kendiliğinden değiştirebilirdi.
 public protocol InputSourceBackend: AnyObject {
     func readInput() throws -> Int

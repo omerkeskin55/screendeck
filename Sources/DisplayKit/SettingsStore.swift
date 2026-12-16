@@ -1,23 +1,11 @@
 import Foundation
 
-/// Ön ayar: ekran anahtarı → `Control.rawValue` → değer.
-public struct Preset: Codable, Equatable {
-    public var name: String
-    public var displays: [String: [String: Int]]
-    public init(name: String, displays: [String: [String: Int]]) {
-        self.name = name
-        self.displays = displays
-    }
-}
-
-/// Ekran değerlerini, ön ayarları ve bayrakları `state.json` içinde saklar.
+/// Ekran değerlerini ve bayrakları `state.json` içinde saklar.
 public final class SettingsStore {
     private struct State: Codable {
         var values: [String: [String: Int]] = [:]
-        var presets: [Preset] = []
         var launchAtLogin = false
         var keysEnabled = true
-        var schedules: [PresetSchedule] = []
         var syncEnabled = false
         var syncOffset = 0
         var eyeReminder = false
@@ -33,10 +21,8 @@ public final class SettingsStore {
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             values = try c.decodeIfPresent([String: [String: Int]].self, forKey: .values) ?? [:]
-            presets = try c.decodeIfPresent([Preset].self, forKey: .presets) ?? []
             launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
             keysEnabled = try c.decodeIfPresent(Bool.self, forKey: .keysEnabled) ?? true
-            schedules = try c.decodeIfPresent([PresetSchedule].self, forKey: .schedules) ?? []
             syncEnabled = try c.decodeIfPresent(Bool.self, forKey: .syncEnabled) ?? false
             syncOffset = try c.decodeIfPresent(Int.self, forKey: .syncOffset) ?? 0
             eyeReminder = try c.decodeIfPresent(Bool.self, forKey: .eyeReminder) ?? false
@@ -96,37 +82,6 @@ public final class SettingsStore {
             state.values[key] = Dictionary(uniqueKeysWithValues: v.map { ($0.key.rawValue, $0.value) })
             save()
         }
-    }
-
-    public var presets: [Preset] { locked { state.presets } }
-
-    public func savePreset(_ p: Preset) {
-        locked {
-            if let i = state.presets.firstIndex(where: { $0.name == p.name }) { state.presets[i] = p } else { state.presets.append(p) }
-            save()
-        }
-    }
-
-    public func deletePreset(named name: String) {
-        locked {
-            state.presets.removeAll { $0.name == name }
-            state.schedules.removeAll { $0.presetName == name }
-            save()
-        }
-    }
-
-    public var schedules: [PresetSchedule] { locked { state.schedules } }
-
-    public func addSchedule(_ s: PresetSchedule) {
-        locked {
-            guard !state.schedules.contains(s) else { return }
-            state.schedules.append(s)
-            save()
-        }
-    }
-
-    public func removeSchedule(_ s: PresetSchedule) {
-        locked { state.schedules.removeAll { $0 == s }; save() }
     }
 
     public var launchAtLogin: Bool {

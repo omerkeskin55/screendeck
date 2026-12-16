@@ -23,29 +23,11 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertNil(store.values(for: "1-2-4"), "aynı model, farklı seri numarası")
     }
 
-    func testSavingPresetWithSameNameReplaces() {
-        let store = SettingsStore(directory: dir)
-        store.savePreset(Preset(name: "Gece", displays: ["1-2-3": ["brightness": 10]]))
-        store.savePreset(Preset(name: "Gece", displays: ["1-2-3": ["brightness": 20]]))
-        XCTAssertEqual(store.presets.count, 1)
-        XCTAssertEqual(store.presets.first?.displays["1-2-3"]?["brightness"], 20)
-    }
-
-    func testDeletePreset() {
-        let store = SettingsStore(directory: dir)
-        store.savePreset(Preset(name: "Gece", displays: [:]))
-        store.savePreset(Preset(name: "Film", displays: [:]))
-        store.deletePreset(named: "Gece")
-        XCTAssertEqual(store.presets.map(\.name), ["Film"])
-        XCTAssertEqual(SettingsStore(directory: dir).presets.map(\.name), ["Film"])
-    }
-
     func testCorruptFileStartsEmptyAndKeepsBackup() throws {
         let file = dir.appendingPathComponent("state.json")
         try "{bozuk".write(to: file, atomically: true, encoding: .utf8)
         let store = SettingsStore(directory: dir)
         XCTAssertNil(store.values(for: "1-2-3"))
-        XCTAssertTrue(store.presets.isEmpty)
         let backups = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".bak") }
         XCTAssertEqual(backups.count, 1)
         XCTAssertEqual(try String(contentsOf: dir.appendingPathComponent(backups[0]), encoding: .utf8), "{bozuk")
@@ -55,9 +37,17 @@ final class SettingsStoreTests: XCTestCase {
 
     func testMissingFileStartsEmptyWithDefaults() {
         let store = SettingsStore(directory: dir)
-        XCTAssertTrue(store.presets.isEmpty)
         XCTAssertFalse(store.launchAtLogin)
         XCTAssertTrue(store.keysEnabled)
+    }
+
+    func testOldFileWithPresetsStillLoadsOtherSettings() throws {
+        let old = #"{"values":{"1-2-3":{"brightness":40}},"presets":[{"name":"Gece","displays":{}}],"schedules":[{"presetName":"Gece","hour":21,"minute":0}],"launchAtLogin":true,"keysEnabled":false}"#
+        try old.write(to: dir.appendingPathComponent("state.json"), atomically: true, encoding: .utf8)
+        let store = SettingsStore(directory: dir)
+        XCTAssertEqual(store.values(for: "1-2-3"), [.brightness: 40])
+        XCTAssertTrue(store.launchAtLogin)
+        XCTAssertFalse(store.keysEnabled)
     }
 
     func testFlagsPersist() {

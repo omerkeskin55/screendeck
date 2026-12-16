@@ -4,8 +4,8 @@ import DisplayKit
 
 final class AppModel: ObservableObject {
     @Published private(set) var displays: [DisplayController] = []
-    @Published private(set) var presets: [Preset] = []
-    @Published private(set) var schedules: [PresetSchedule] = []
+    /// Ekran anahtarı → seçilebilir çözünürlükler. Ekran yapılandırması değişince ve menü açılınca okunur.
+    @Published private(set) var resolutions: [String: (modes: [ResolutionMode], currentID: Int32?)] = [:]
     /// Denetleyiciler değer değiştirince artar; görünümü yeniler.
     @Published private(set) var revision = 0
     @Published var accessibilityGranted = false
@@ -29,7 +29,6 @@ final class AppModel: ObservableObject {
     let osd = OSDWindow()
     var mutedVolumes: [String: Int] = [:]
     var pollTimer: Timer?
-    private var scheduleTimer: Timer?
     // Bakım ve otomasyon (AppModel+Care.swift)
     @Published var syncEnabled = false
     @Published var syncOffset = 0
@@ -49,13 +48,10 @@ final class AppModel: ObservableObject {
     var windowKeyIDs: [UInt32] = []
     @Published var shortcutConflicts: [String] = []
     let dragZones = DragZones()
-    private var lastScheduleCheck = Date()
     lazy var keyTap = MediaKeyTap { [weak self] key in self?.handleMediaKey(key) ?? false }
 
     init(store: SettingsStore = SettingsStore(directory: SettingsStore.defaultDirectory())) {
         self.store = store
-        presets = store.presets
-        schedules = store.schedules
         keysEnabled = store.keysEnabled
         launchAtLogin = SMAppService.mainApp.status == .enabled
         coordinator = RestoreCoordinator(store: store, scheduler: restoreScheduler) { [weak self] in
@@ -71,7 +67,6 @@ final class AppModel: ObservableObject {
         refreshAppearance()
         rediscover(restore: true)
         startKeyHandling()
-        updateScheduleTimer()
         startCare()
         startWindows()
     }
@@ -89,9 +84,24 @@ final class AppModel: ObservableObject {
                 c.onChange = { [weak self] in DispatchQueue.main.async { self?.revision += 1 } }
             }
             self.snapshotLock.lock(); self.snapshot = found; self.snapshotLock.unlock()
-            DispatchQueue.main.async { self.displays = found; self.refreshAppearance() }
+            DispatchQueue.main.async { self.displays = found; self.refreshAppearance(); self.refreshResolutions() }
             if restore { self.coordinator.displaysChanged() }
         }
+    }
+
+    // MARK: çözünürlük
+
+    func refreshResolutions() {
+        resolutions = displays.reduce(into: [:]) { result, d in
+            if let id = DisplayModes.displayID(for: d.identity) { result[d.identity.key] = DisplayModes.options(for: id) }
+        }
+    }
+
+    /// Yapılandırma değişince `SystemEvents` ekranları yeniden bulur; burada yalnızca liste güncellenir.
+    func setResolution(_ modeID: Int32, on d: DisplayController) {
+        guard let id = DisplayModes.displayID(for: d.identity) else { return }
+        DisplayModes.apply(modeID, to: id)
+        refreshResolutions()
     }
 
     // MARK: değer ayarlama
@@ -177,73 +187,5 @@ final class AppModel: ObservableObject {
     func setNightShift(_ on: Bool) {
         nightShift.setEnabled(on)
         refreshAppearance()
-    }
-
-    // MARK: ön ayarlar
-
-    func savePresetFromCurrent(named name: String) {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        var entries: [String: [String: Int]] = [:]
-        for d in displays {
-            let values = d.values.filter { d.supported.contains($0.key) }
-            if !values.isEmpty { entries[d.identity.key] = values.mapValues(\.current).reduce(into: [:]) { $0[$1.key.rawValue] = $1.value } }
-        }
-        store.savePreset(Preset(name: name, displays: entries))
-        presets = store.presets
-    }
-
-    func apply(_ preset: Preset) {
-        for d in displays {
-            guard let entry = preset.displays[d.identity.key] else { continue }
-            for (raw, value) in entry {
-                if let control = Control(rawValue: raw) { userSet(control, value, on: d, showOSD: false) }
-            }
-        }
-    }
-
-    func deletePreset(named name: String) {
-        store.deletePreset(named: name)
-        presets = store.presets
-        schedules = store.schedules
-        updateScheduleTimer()
-    }
-
-    // MARK: zamanlı ön ayarlar
-
-    func addSchedule(presetName: String, hour: Int, minute: Int) {
-        guard presets.contains(where: { $0.name == presetName }) else { return }
-        store.addSchedule(PresetSchedule(presetName: presetName, hour: hour, minute: minute))
-        schedules = store.schedules
-        updateScheduleTimer()
-    }
-
-    func removeSchedule(_ s: PresetSchedule) {
-        store.removeSchedule(s)
-        schedules = store.schedules
-        updateScheduleTimer()
-    }
-
-    /// Zamanlayıcı yalnızca zamanlı ön ayar varken çalışır. 30 sn'de bir bakar; uykuda kaçan saatler
-    /// uyanınca yakalanır. Açılışta uygulanmaz: o sırada kayıtlı son değerler zaten geri yazılır.
-    private func updateScheduleTimer() {
-        guard !schedules.isEmpty else {
-            scheduleTimer?.invalidate()
-            scheduleTimer = nil
-            return
-        }
-        guard scheduleTimer == nil else { return }
-        lastScheduleCheck = Date()
-        let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            let now = Date()
-            defer { self.lastScheduleCheck = now }
-            guard let due = latestDueSchedule(self.store.schedules, after: self.lastScheduleCheck, upTo: now),
-                  let preset = self.presets.first(where: { $0.name == due.presetName }) else { return }
-            self.apply(preset)
-        }
-        timer.tolerance = 10
-        RunLoop.main.add(timer, forMode: .common)
-        scheduleTimer = timer
     }
 }

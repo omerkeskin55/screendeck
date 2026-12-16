@@ -93,8 +93,8 @@ final class InputSourceTests: XCTestCase {
         XCTAssertEqual(c.status, .unresponsive)
     }
 
-    func testInputIsNotPartOfPresetsOrStoredControls() {
+    func testInputIsNotAStoredControl() {
         XCTAssertFalse(Control.allCases.map(\.rawValue).contains("inputSource"),
-                       "giriş Control olursa ön ayar ve geri yükleme girişi kendiliğinden değiştirir")
+                       "giriş Control olursa geri yükleme girişi kendiliğinden değiştirir")
     }
 }

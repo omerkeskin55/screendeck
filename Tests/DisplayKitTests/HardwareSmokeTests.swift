@@ -172,3 +172,19 @@ final class HardwareAppearanceTests: XCTestCase {
         print("HW dim+nightshift: dim=40 night=\(original) (geri) lastRed=\(lastRed())")
     }
 }
+
+/// Yalnızca okur; hiçbir ekranın çözünürlüğünü değiştirmez.
+final class HardwareResolutionTests: XCTestCase {
+    func testEveryOnlineDisplayListsItsCurrentMode() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "gerçek ekran gerekir")
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        CGGetOnlineDisplayList(16, &ids, &count)
+        for id in ids.prefix(Int(count)) {
+            let result = DisplayModes.options(for: id)
+            print("HW modes \(id) current=\(result.currentID ?? -1): " +
+                  result.modes.map { "\($0.width)x\($0.height)\($0.isHiDPI ? "" : "(1x)")\($0.id == result.currentID ? "*" : "")" }.joined(separator: " "))
+            XCTAssertTrue(result.modes.contains { $0.id == result.currentID })
+        }
+    }
+}
