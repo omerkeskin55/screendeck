@@ -27,7 +27,9 @@ if [ -n "$EXPORTED" ]; then
     # Xcode'dan dışa aktarılmış, onaylanmış uygulama: yalnızca doğrulanıp paketlenir.
     APP="$EXPORTED"
     [ -d "$APP" ] || fail "uygulama bulunamadı: $APP"
-    codesign -dvv "$APP" 2>&1 | grep -q "Authority=Developer ID Application" || fail "Developer ID ile imzalanmamış."
+    # Doğrudan `| grep -q` kullanılmaz: grep erken çıkınca codesign SIGPIPE alır ve pipefail hata sayar.
+    SIGNATURE="$(codesign -dvv "$APP" 2>&1)"
+    [[ "$SIGNATURE" == *"Authority=Developer ID Application"* ]] || fail "Developer ID ile imzalanmamış."
     xcrun stapler validate "$APP" >/dev/null || fail "Apple onayı (notarization) uygulamaya eklenmemiş."
     [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$VERSION" ] \
         || fail "uygulamanın sürümü Resources/Info.plist ile aynı değil."
