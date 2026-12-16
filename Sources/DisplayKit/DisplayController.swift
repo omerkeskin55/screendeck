@@ -7,7 +7,7 @@ public protocol Scheduler: AnyObject {
 /// Seri bir kuyrukta çalışır; DDC gibi engelleyen işler ana iş parçacığına binmez.
 public final class DispatchScheduler: Scheduler {
     private let queue: DispatchQueue
-    public init(label: String = "EkranKontrol.display") { queue = DispatchQueue(label: label) }
+    public init(label: String = "ScreenDeck.display") { queue = DispatchQueue(label: label) }
     public func after(milliseconds: Int, _ work: @escaping () -> Void) {
         queue.asyncAfter(deadline: .now() + .milliseconds(milliseconds), execute: work)
     }

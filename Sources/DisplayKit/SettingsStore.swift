@@ -46,10 +46,10 @@ public final class SettingsStore {
         load()
     }
 
-    /// Varsayılan konum: `~/Library/Application Support/EkranKontrol/`.
+    /// Varsayılan konum: `~/Library/Application Support/ScreenDeck/`.
     public static func defaultDirectory() -> URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("EkranKontrol", isDirectory: true)
+            .appendingPathComponent("ScreenDeck", isDirectory: true)
     }
 
     private func load() {

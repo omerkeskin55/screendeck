@@ -2,10 +2,10 @@ import XCTest
 import CoreGraphics
 @testable import DisplayKit
 
-/// Gerçek ekranlara dokunur; yalnızca `EKRAN_HW=1` ile çalışır. Yazdığı değerleri geri alır.
+/// Gerçek ekranlara dokunur; yalnızca `SCREENDECK_HW=1` ile çalışır. Yazdığı değerleri geri alır.
 final class HardwareSmokeTests: XCTestCase {
     override func setUpWithError() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "SCREENDECK_HW=1 ile çalıştır")
     }
 
     func testExternalDDCReadsBrightnessContrastVolume() throws {
@@ -44,7 +44,7 @@ private func XCTAssertEqual(_ a: Int, _ b: Int, accuracy: Int, file: StaticStrin
 
 final class HardwareDimTests: XCTestCase {
     func testSoftDimChangesGammaTableAndRestores() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "SCREENDECK_HW=1 ile çalıştır")
         var ids = [CGDirectDisplayID](repeating: 0, count: 8)
         var n: UInt32 = 0
         CGGetOnlineDisplayList(8, &ids, &n)
@@ -69,7 +69,7 @@ final class HardwareDimTests: XCTestCase {
 
 final class HardwareCatalogTests: XCTestCase {
     func testDiscoverFindsBuiltInAndDell() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "SCREENDECK_HW=1 ile çalıştır")
         let found = DisplayCatalog.discover()
         for c in found { print("HW catalog: \(c.name) builtin=\(c.isBuiltIn) key=\(c.identity.key) supported=\(c.supported.map(\.rawValue).sorted()) status=\(c.status)") }
         XCTAssertEqual(found.filter(\.isBuiltIn).first?.supported, [.brightness, .softDim])
@@ -82,7 +82,7 @@ final class HardwareCatalogTests: XCTestCase {
 final class HardwareInputTests: XCTestCase {
     /// Yalnızca okur: girişi değiştirmek Dell'i bu Mac'ten koparabilir, bu yüzden yazma burada denenmez.
     func testDellReportsItsCurrentInputWithoutWriting() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "SCREENDECK_HW=1 ile çalıştır")
         let dell = try XCTUnwrap(DisplayCatalog.discover().first { !$0.isBuiltIn })
         print("HW input: \(dell.inputSource.map { String(format: "0x%02X", $0) } ?? "nil") -> \(dell.inputSource.map(InputSource.title(forCode:)) ?? "okunamadı")")
         XCTAssertEqual(dell.status, .ok)
@@ -90,7 +90,7 @@ final class HardwareInputTests: XCTestCase {
 
     /// Yazma yolu, zaten aktif olan girişin kendisiyle denenir: ekranda hiçbir şey değişmemeli.
     func testWritingTheActiveInputBackIsHarmless() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "SCREENDECK_HW=1 ile çalıştır")
         let dell = try XCTUnwrap(DisplayCatalog.discover().first { !$0.isBuiltIn })
         let active = try XCTUnwrap(dell.inputSource)
         dell.setInputSource(active)
@@ -104,7 +104,7 @@ final class HardwareInputTests: XCTestCase {
 
 final class HardwareControllerTests: XCTestCase {
     func testDellControllerWritesAndRestores() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "SCREENDECK_HW=1 ile çalıştır")
         let dell = try XCTUnwrap(DisplayCatalog.discover().first { !$0.isBuiltIn })
         let before = (b: try XCTUnwrap(dell.values[.brightness]).current, v: try XCTUnwrap(dell.values[.volume]).current)
         dell.set(.brightness, before.b - 10)
@@ -129,7 +129,7 @@ final class HardwareControllerTests: XCTestCase {
 
 final class HardwareAppearanceTests: XCTestCase {
     override func setUpWithError() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "EKRAN_HW=1 ile çalıştır")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "SCREENDECK_HW=1 ile çalıştır")
     }
 
     private func roundTrip(_ control: AppearanceControl, name: String) throws {
@@ -176,7 +176,7 @@ final class HardwareAppearanceTests: XCTestCase {
 /// Yalnızca okur; hiçbir ekranın çözünürlüğünü değiştirmez.
 final class HardwareResolutionTests: XCTestCase {
     func testEveryOnlineDisplayListsItsCurrentMode() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["EKRAN_HW"] == "1", "gerçek ekran gerekir")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SCREENDECK_HW"] == "1", "gerçek ekran gerekir")
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
         CGGetOnlineDisplayList(16, &ids, &count)

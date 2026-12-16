@@ -7,7 +7,7 @@ final class RestoreCoordinatorTests: XCTestCase {
     private var scheduler: ManualScheduler!
 
     override func setUpWithError() throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("ekran-\(UUID().uuidString)")
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("screendeck-\(UUID().uuidString)")
         store = SettingsStore(directory: dir)
         scheduler = ManualScheduler()
     }

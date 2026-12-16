@@ -5,7 +5,7 @@ final class SettingsStoreTests: XCTestCase {
     private var dir: URL!
 
     override func setUpWithError() throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("ekran-\(UUID().uuidString)")
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("screendeck-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: dir) }
@@ -57,5 +57,11 @@ final class SettingsStoreTests: XCTestCase {
         let again = SettingsStore(directory: dir)
         XCTAssertTrue(again.launchAtLogin)
         XCTAssertFalse(again.keysEnabled)
+    }
+}
+
+final class SettingsLocationTests: XCTestCase {
+    func testSettingsLiveInTheScreenDeckFolder() {
+        XCTAssertEqual(SettingsStore.defaultDirectory().lastPathComponent, "ScreenDeck")
     }
 }

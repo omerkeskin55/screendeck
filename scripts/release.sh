@@ -68,7 +68,7 @@ cask "screendeck" do
 
   app "ScreenDeck.app"
 
-  zap trash: "~/Library/Application Support/EkranKontrol"
+  zap trash: "~/Library/Application Support/ScreenDeck"
 end
 CASK
 git add Casks/screendeck.rb

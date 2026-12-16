@@ -18,8 +18,8 @@ final class AppModel: ObservableObject {
     private let nightShift: AppearanceControl = NightShiftControl()
 
     let store: SettingsStore
-    let work = DispatchQueue(label: "EkranKontrol.work")
-    private let restoreScheduler = DispatchScheduler(label: "EkranKontrol.restore")
+    let work = DispatchQueue(label: "ScreenDeck.work")
+    private let restoreScheduler = DispatchScheduler(label: "ScreenDeck.restore")
     private let snapshotLock = NSLock()
     private var snapshot: [DisplayController] = []
     private var coordinator: RestoreCoordinator!
