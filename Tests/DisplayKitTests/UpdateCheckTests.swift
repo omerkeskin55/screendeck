@@ -69,7 +69,9 @@ final class UpdateStagingTests: XCTestCase {
         let ditto = try Process.run(URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-c", "-k", "--keepParent", path!, zip.path])
         ditto.waitUntilExit()
 
-        XCTAssertNil(stageUpdate(zip: zip, into: dir.appendingPathComponent("same"), currentVersion: "0.1"), "aynı sürüm kurulmaz")
+        let info = NSDictionary(contentsOf: URL(fileURLWithPath: path!).appendingPathComponent("Contents/Info.plist"))
+        let built = try XCTUnwrap(info?["CFBundleShortVersionString"] as? String)
+        XCTAssertNil(stageUpdate(zip: zip, into: dir.appendingPathComponent("same"), currentVersion: built), "aynı sürüm kurulmaz")
         let staged = try XCTUnwrap(stageUpdate(zip: zip, into: dir.appendingPathComponent("new"), currentVersion: "0.0"))
 
         let installed = dir.appendingPathComponent("ScreenDeck.app")
