@@ -23,7 +23,7 @@ struct MenuView: View {
             footer
         }
         .frame(width: 344)
-        .onAppear { model.refreshAppearance(); model.refreshResolutions() }
+        .onAppear { model.evaluateAccessibility(); model.refreshAppearance(); model.refreshResolutions() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             model.refreshAppearance()
         }

@@ -7,6 +7,8 @@ extension AppModel {
     /// Bildirim kaçarsa diye seyrek bir yoklama yedek olarak kalır.
     func startKeyHandling() {
         evaluateAccessibility()
+        // İzin yoksa açılışta macOS'un kendi penceresiyle istenir; menüyü açıp düğme aramak gerekmez.
+        if !accessibilityGranted { requestAccessibility() }
         DistributedNotificationCenter.default().addObserver(
             forName: NSNotification.Name("com.apple.accessibility.api"), object: nil, queue: .main) { [weak self] _ in
             // İzin kaydı bildirimden kısa süre sonra güncellenir.
@@ -19,7 +21,7 @@ extension AppModel {
         pollTimer = timer
     }
 
-    private func evaluateAccessibility() {
+    func evaluateAccessibility() {
         let trusted = AXIsProcessTrusted()
         if trusted != accessibilityGranted { accessibilityGranted = trusted }
         if trusted { keyTap.install() } else if keyTap.isInstalled { keyTap.remove() }
