@@ -1,0 +1,42 @@
+# ScreenDeck
+
+A small macOS menu bar app for display control and window layout. The interface is in Turkish.
+
+Ekran kontrolü ve pencere düzeni için küçük bir macOS menü çubuğu uygulaması.
+
+## Özellikler
+
+- Ekran başına parlaklık, kontrast ve ses (harici ekranda DDC/CI), yazılımla ekstra kısma
+- Klavyenin parlaklık ve ses tuşları odaktaki pencerenin ekranını ayarlar
+- Çözünürlük ve giriş kaynağı seçimi, True Tone ve Night Shift anahtarları
+- Harici ekranı MacBook parlaklığına senkronlama, 20-20-20 göz molası, boştayken kısma
+- Pencere düzeni: `⌃⌥` kısayolları, `⌘` + sürükleyince bölgeler, kenara yapıştırma
+- Kurtarma kısayolu `⌃⌥⌘0`: parlaklığı %70'e getirir, kısmayı sıfırlar
+
+## Gereksinimler
+
+- Apple Silicon Mac, macOS 14 veya üstü
+- Klavye tuşları ve pencere düzeni için System Settings → Privacy & Security → Accessibility izni
+- DDC yalnızca tek harici ekran bağlıyken çalışır
+
+Uygulama parlaklık, DDC, True Tone ve Night Shift için Apple'ın belgelenmemiş API'lerini kullanır;
+bir macOS güncellemesi bunları bozabilir.
+
+## Kurulum (ilk sürüm yayınlandıktan sonra)
+
+```bash
+brew install --cask omerkeskin55/tap/screendeck
+```
+
+## Kaynaktan derleme
+
+```bash
+./scripts/build-app.sh
+open build/ScreenDeck.app
+```
+
+Testler: `swift test`. Gerçek ekrana dokunan testler yalnızca `EKRAN_HW=1` ile çalışır.
+
+## Lisans
+
+MIT

@@ -1,5 +1,5 @@
 #!/bin/bash
-# ScreenDeck.app paketini üretir ve ad-hoc imzalar.
+# ScreenDeck.app paketini üretir ve imzalar.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build -c release >/dev/null
