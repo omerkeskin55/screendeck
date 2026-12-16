@@ -20,18 +20,21 @@
 		7C28776AAA1EC55B3CCA8B29 /* HotKeyCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68A81B1BFCA23F943F885D01 /* HotKeyCenter.swift */; };
 		87AE82E9EBF37D129215B635 /* OSDWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7746FA1B5728072C85FA5AC8 /* OSDWindow.swift */; };
 		87C0F41A9A3F53D23B0B0116 /* SystemEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B584F8360256BA831DDC8C76 /* SystemEvents.swift */; };
+		929817A3A71C8AD572EE31D6 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 15C0DAD3973E2BD802E8FA43 /* AppIcon.icns */; };
 		9A607FDBF3263B7E135A79A6 /* AppModel+Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = B878117AE28A5595121406E8 /* AppModel+Keys.swift */; };
 		9AB646F0BFA09789EF902E33 /* ShortcutList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6298C3167399008BCC243427 /* ShortcutList.swift */; };
 		C30517332F8BAAAAA0B8EE2B /* AudioOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC32DFA60272FFB71DFC4F6A /* AudioOutput.swift */; };
 		C91D3DF8FD3CF63F5FB3D7CF /* ZoneLayoutPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F594D4F699CB70A087C6983 /* ZoneLayoutPicker.swift */; };
 		D90B897EB3550FF5B5DCDC75 /* AppModel+Windows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0723D0579F66885BCE7E9222 /* AppModel+Windows.swift */; };
 		DC0696CE040B0AB56089184C /* DisplayKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3CE2D318C4B6B8BC831B3381 /* DisplayKit */; };
+		E4BD8BA516ED5FE4368EA22D /* UpdateRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3666DE5F87C4CCC2EA30654 /* UpdateRow.swift */; };
 		E74E4015FCD62BEF7524A915 /* ZoneOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13AA59BEA531F274A278DC8E /* ZoneOverlay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0723D0579F66885BCE7E9222 /* AppModel+Windows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Windows.swift"; sourceTree = "<group>"; };
 		13AA59BEA531F274A278DC8E /* ZoneOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoneOverlay.swift; sourceTree = "<group>"; };
+		15C0DAD3973E2BD802E8FA43 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		1CFF86A9E8CE9222E82036A0 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		4A7FDDF4D7A9870235CEA4C9 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuView.swift; sourceTree = "<group>"; };
 		5EA79658E751FE9F168E4701 /* AppModel+Care.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Care.swift"; sourceTree = "<group>"; };
@@ -44,6 +47,7 @@
 		9E1F7B3874D23193A64B662D /* WindowMover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowMover.swift; sourceTree = "<group>"; };
 		AC32DFA60272FFB71DFC4F6A /* AudioOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutput.swift; sourceTree = "<group>"; };
 		AF56DC829F0484E0E241E6AB /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		B3666DE5F87C4CCC2EA30654 /* UpdateRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateRow.swift; sourceTree = "<group>"; };
 		B452976C089748A8D7993DD0 /* ekran-kontrol */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "ekran-kontrol"; path = .; sourceTree = SOURCE_ROOT; };
 		B584F8360256BA831DDC8C76 /* SystemEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemEvents.swift; sourceTree = "<group>"; };
 		B878117AE28A5595121406E8 /* AppModel+Keys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Keys.swift"; sourceTree = "<group>"; };
@@ -80,6 +84,7 @@
 			children = (
 				74F7268276D4BA5ECAC89756 /* ekran-kontrol */,
 				97D168F7F1C47ADEEC7D129D /* Packages */,
+				E7507327F73D3E42EE98089F /* Resources */,
 				A2ABA6C4A4CC516D09B2EA34 /* ScreenDeck */,
 				E790A18691D9D15A354DC47A /* Products */,
 			);
@@ -111,6 +116,7 @@
 				721AEF4DA9402FE43645C7CB /* ScreenDeckApp.swift */,
 				6298C3167399008BCC243427 /* ShortcutList.swift */,
 				B584F8360256BA831DDC8C76 /* SystemEvents.swift */,
+				B3666DE5F87C4CCC2EA30654 /* UpdateRow.swift */,
 				9E1F7B3874D23193A64B662D /* WindowMover.swift */,
 				F77FCCF02C93AF84C66FA1C8 /* WindowShortcuts.swift */,
 				7F594D4F699CB70A087C6983 /* ZoneLayoutPicker.swift */,
@@ -118,6 +124,14 @@
 			);
 			name = ScreenDeck;
 			path = Sources/ScreenDeck;
+			sourceTree = "<group>";
+		};
+		E7507327F73D3E42EE98089F /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				15C0DAD3973E2BD802E8FA43 /* AppIcon.icns */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		E790A18691D9D15A354DC47A /* Products */ = {
@@ -136,6 +150,7 @@
 			buildConfigurationList = 9FFAD15639F0B2130350816E /* Build configuration list for PBXNativeTarget "ScreenDeck" */;
 			buildPhases = (
 				EA5761E10E5B11C5CFFFF539 /* Sources */,
+				52AE8E3DD2A409AA76880C15 /* Resources */,
 				6D1319C84D82ABC551D21914 /* Frameworks */,
 			);
 			buildRules = (
@@ -186,6 +201,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		52AE8E3DD2A409AA76880C15 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				929817A3A71C8AD572EE31D6 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		EA5761E10E5B11C5CFFFF539 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -206,6 +232,7 @@
 				425439C81C33D7D397FB4C11 /* ScreenDeckApp.swift in Sources */,
 				9AB646F0BFA09789EF902E33 /* ShortcutList.swift in Sources */,
 				87C0F41A9A3F53D23B0B0116 /* SystemEvents.swift in Sources */,
+				E4BD8BA516ED5FE4368EA22D /* UpdateRow.swift in Sources */,
 				5137D674A731FDFC68329A2E /* WindowMover.swift in Sources */,
 				2BEC65DEBBA6A2F7478AD5E0 /* WindowShortcuts.swift in Sources */,
 				C91D3DF8FD3CF63F5FB3D7CF /* ZoneLayoutPicker.swift in Sources */,

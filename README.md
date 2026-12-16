@@ -13,6 +13,9 @@ Ekran kontrolü ve pencere düzeni için küçük bir macOS menü çubuğu uygul
 - Pencere düzeni: `⌃⌥` kısayolları, `⌘` + sürükleyince bölgeler, kenara yapıştırma
 - Kurtarma kısayolu `⌃⌥⌘0`: parlaklığı %70'e getirir, kısmayı sıfırlar
 
+Uygulama açılışta ve günde bir GitHub'daki son sürüme bakar, yenisini indirip imzasını doğrular;
+kurmak için menüden onay ister.
+
 ## Gereksinimler
 
 - Apple Silicon Mac, macOS 14 veya üstü

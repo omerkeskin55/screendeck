@@ -14,7 +14,7 @@ targets:
   ScreenDeck:
     type: application
     platform: macOS
-    sources: [Sources/ScreenDeck]
+    sources: [Sources/ScreenDeck, Resources/AppIcon.icns]
     dependencies:
       - package: Kit
         product: DisplayKit

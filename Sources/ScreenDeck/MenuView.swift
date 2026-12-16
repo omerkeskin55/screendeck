@@ -3,6 +3,7 @@ import DisplayKit
 
 struct MenuView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var updates: UpdateChecker
     @State private var tab: MenuTab = .displays
 
     var body: some View {
@@ -18,6 +19,7 @@ struct MenuView: View {
             .id(tab)
             .frame(height: 520)
             Divider()
+            UpdateRow(updates: updates)
             footer
         }
         .frame(width: 344)

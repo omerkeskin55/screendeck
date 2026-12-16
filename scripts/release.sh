@@ -33,7 +33,7 @@ if [ -n "$EXPORTED" ]; then
     [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$VERSION" ] \
         || fail "uygulamanın sürümü Resources/Info.plist ile aynı değil."
 else
-    IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
+    IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/^ *[0-9]*) \([0-9A-F]*\) "Developer ID Application:.*/\1/p' | head -1)"
     [ -n "$IDENTITY" ] || fail "'Developer ID Application' sertifikası yok."
     APP="build/ScreenDeck.app"
     SIGN_IDENTITY="$IDENTITY" scripts/build-app.sh
@@ -63,6 +63,7 @@ cask "screendeck" do
   desc "Menu bar display control and window layout"
   homepage "https://github.com/$REPO"
 
+  auto_updates true
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
